@@ -1,0 +1,315 @@
+---
+/**
+ * Shadow tracker (from the client's prototype): drag the sun across today's arc over a real
+ * Hyderabad terrace — RCC slab, 2.4 m overhead tank, stair room — and watch shadows cross a
+ * 5.5 kW array. "Before": modules on low frames beside the tank. "After": an elevated
+ * structure above tank height, the usual fix on Hyderabad roofs.
+ * Geometry is real: NOAA sun position for 17.38°N and a ray test per sample point.
+ */
+import { langOf, tr } from '../i18n';
+const L = tr(langOf(Astro.url.pathname));
+---
+<div class="st" data-st>
+  <div class="stage card">
+    <canvas width="840" height="525" data-st-canvas role="img" aria-label={L('Rooftop shadow simulator: drag the sun across the sky to move the shadows of the water tank and stair room across ten solar panels', 'పైకప్పు నీడ సిమ్యులేటర్: సూర్యుడిని లాగితే వాటర్ ట్యాంక్, మెట్ల గది నీడలు పది ప్యానెళ్లపై కదులుతాయి')}></canvas>
+    <p class="hint" data-st-hint>{L('Drag the sun across the sky', 'సూర్యుడిని ఆకాశంలో లాగండి')}</p>
+  </div>
+
+  <div class="side">
+    <div class="field">
+      <span class="row"><label for="st-hour">{L('Solar clock, Hyderabad', 'సౌర గడియారం, హైదరాబాద్')}</label><b class="mono" data-st-time>15:30 IST</b></span>
+      <input id="st-hour" type="range" min="6.5" max="17.75" step="0.05" value="15.5" data-st-hour />
+    </div>
+    <div class="field">
+      <span>{L('Day of the year', 'సంవత్సరంలో రోజు')}</span>
+      <div class="seg" role="group" aria-label={L('Day of the year', 'సంవత్సరంలో రోజు')}>
+        <button type="button" data-st-date="today" aria-pressed="false">{L('Today', 'ఈ రోజు')}</button>
+        <button type="button" data-st-date="12-21" aria-pressed="true">{L('21 Dec', '21 డిసెం')}</button>
+        <button type="button" data-st-date="03-21" aria-pressed="false">{L('21 Mar', '21 మార్చి')}</button>
+        <button type="button" data-st-date="06-21" aria-pressed="false">{L('21 Jun', '21 జూన్')}</button>
+      </div>
+    </div>
+    <div class="field">
+      <span>{L('Array placement', 'ప్యానెళ్ల అమరిక')}</span>
+      <div class="seg" role="group" aria-label={L('Array placement', 'ప్యానెళ్ల అమరిక')}>
+        <button type="button" data-st-layout="low" aria-pressed="true">{L('Beside the tank (before)', 'ట్యాంక్ పక్కన (ముందు)')}</button>
+        <button type="button" data-st-layout="raised" aria-pressed="false">{L('Raised above it (after)', 'ట్యాంక్ పైకి (తర్వాత)')}</button>
+      </div>
+    </div>
+    <dl class="metrics">
+      <div><dt>{L('Panels in shade', 'నీడలో ప్యానెళ్లు')}</dt><dd data-st-m="shaded">–</dd></div>
+      <div><dt>{L('Array output', 'ప్యానెళ్ల ఉత్పత్తి')}</dt><dd data-st-m="kw">–</dd></div>
+      <div><dt>{L('Lost to shade', 'నీడ వల్ల నష్టం')}</dt><dd data-st-m="loss">–</dd></div>
+      <div><dt>{L('Sun', 'సూర్యుడు')}</dt><dd data-st-m="sun">–</dd></div>
+    </dl>
+    <p class="fine">{L('5.5 kW array: two strings of five 550 Wp modules. In a string, one shaded module drags its neighbours down, so loss is worse than the shaded area alone. Clear-sky irradiance; real output also depends on dust, heat and cloud.', '5.5 kW: ఐదేసి 550 Wp ప్యానెళ్ల రెండు స్ట్రింగ్‌లు. ఒక స్ట్రింగ్‌లో ఒక ప్యానెల్‌కు నీడ పడితే మిగతావీ తగ్గుతాయి, అందుకే నష్టం నీడ విస్తీర్ణం కంటే ఎక్కువ. ఇది నిర్మల ఆకాశ అంచనా; దుమ్ము, వేడి, మేఘాలు కూడా ప్రభావం చూపుతాయి.')}</p>
+  </div>
+</div>
+
+<script>
+  import { sunAt, istNow, riseSet } from '../lib/solar';
+  import { clearSkyGhi, PR } from '../lib/pv';
+  import { fmtHour } from '../data/day';
+  import { trClient } from '../i18n';
+
+  type V = { x: number; y: number };
+  const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const COMPASS_TE = ['ఉ', 'ఈ.ఉ', 'తూ', 'ఆ.తూ', 'ద', 'నై.ద', 'ప', 'వా.ప'];
+
+  let cleanup: (() => void) | null = null;
+  function bind() {
+    cleanup?.(); cleanup = null;
+    const root = document.querySelector<HTMLElement>('[data-st]');
+    if (!root) return;
+    const L = trClient();
+    const te = document.documentElement.lang === 'te';
+    const cv = root.querySelector<HTMLCanvasElement>('[data-st-canvas]')!;
+    const ctx = cv.getContext('2d')!;
+    const hourIn = root.querySelector<HTMLInputElement>('[data-st-hour]')!;
+    const year = istNow().dateStr.slice(0, 4);
+    const S = { hour: 15.5, date: `${year}-12-21`, layout: 'low' as 'low' | 'raised' };
+
+    // World: x east (+), y south (+), z up, metres. Camera looks south from above the north parapet,
+    // so east is on the left — the way you see the sun travel when you face it.
+    const W = cv.width, H = cv.height, CX = 432, CY = 352;
+    const P = (x: number, y: number, z: number): V => ({ x: CX - 48 * x + 16 * y, y: CY - 22 * y - 7 * x - 40 * z });
+    const slab = { x0: -4.8, x1: 4.8, y0: -3.1, y1: 3.1 };
+    const tank = { x: 1.6, y: 2.2, r: 0.72, base: 0.6, h: 2.4 };          // south-east corner
+    const stair = { x0: -4.5, x1: -2.9, y0: 1.3, y1: 2.9, h: 2.2 };     // south-west corner
+    const panels = () => {
+      const raised = S.layout === 'raised';
+      const z = raised ? 2.75 : 0.35, out: { x: number; y: number; z: number; w: number; d: number; row: number }[] = [];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++)
+        out.push({ x: (raised ? -3.4 : -2.4) + c * 1.18, y: (raised ? -2.6 : -2.7) + r * 2.05 + (raised ? 1.05 : 0), z, w: 1.1, d: 1.9, row: r });
+      return out;
+    };
+
+    const sun = () => {
+      const { alt, az } = sunAt(S.hour, S.date);
+      const a = (alt * Math.PI) / 180, z = (az * Math.PI) / 180;
+      return { alt, az, d: { x: Math.sin(z) * Math.cos(a), y: -Math.cos(z) * Math.cos(a), z: Math.sin(a) } };
+    };
+    /** Is point p shaded by the tank or stair room? Walk the ray toward the sun. */
+    const shaded = (px: number, py: number, pz: number, d: { x: number; y: number; z: number }) => {
+      if (d.z <= 0.02) return true;
+      for (const top of [tank.h, stair.h]) {
+        if (pz >= top) continue;
+        const tMax = (top - pz) / d.z;
+        for (let i = 1; i <= 14; i++) {
+          const t = (tMax * i) / 14, x = px + d.x * t, y = py + d.y * t;
+          if (top === tank.h && (x - tank.x) ** 2 + (y - tank.y) ** 2 <= tank.r ** 2) return true;
+          if (top === stair.h && x >= stair.x0 && x <= stair.x1 && y >= stair.y0 && y <= stair.y1) return true;
+        }
+      }
+      return false;
+    };
+    const poly = (pts: V[], fill?: string, stroke?: string, lw = 1.2) => {
+      ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+    const hull = (pts: V[]) => {
+      const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+      const cr = (o: V, a: V, b: V) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const lo: V[] = [], up: V[] = [];
+      for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+      for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    };
+    const { rise, set } = { rise: 6.5, set: 17.75 };
+    const arcPt = (h: number) => {
+      const t = Math.max(0, Math.min(1, (h - rise) / (set - rise)));
+      const ang = Math.PI * (0.92 - 0.84 * t);
+      return { x: 432 + Math.cos(ang) * 330, y: 205 - Math.sin(ang) * 150 };
+    };
+
+    const draw = () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const C = dark
+        ? { sky0: '#151a27', sky1: '#1b2130', top: '#3a3f4a', side: '#2a2e37', edge: '#596070', joint: 'rgba(255,255,255,.06)', sh: 'rgba(0,0,0,.45)', text: '#b9b3a8', tank: '#cfc8b6', tankTop: '#e6dfcc', plinth: '#7a3e2c', stairA: '#4a4f5a', stairB: '#565c68', stairTop: '#646b78' }
+        : { sky0: '#dfe8ee', sky1: '#f3ede2', top: '#ece5d7', side: '#c9bfae', edge: '#7c7366', joint: 'rgba(92,84,72,.14)', sh: 'rgba(36,30,24,.32)', text: '#5f574c', tank: '#efe9d8', tankTop: '#faf6eb', plinth: '#8e4b35', stairA: '#d4cbbb', stairB: '#e0d8c9', stairTop: '#eee7d9' };
+      const { alt, az, d } = sun();
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, C.sky0); g.addColorStop(1, C.sky1);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      // sun path for the chosen day
+      ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(214,110,30,.45)'; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let h = rise; h <= set + 0.001; h += 0.1) { const p = arcPt(h); h === rise ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); }
+      ctx.stroke(); ctx.restore();
+      ctx.fillStyle = C.text; ctx.font = '600 12px "Instrument Sans Variable", system-ui';
+      ctx.fillText(te ? 'తూర్పు' : 'EAST', 70, 200); ctx.textAlign = 'right'; ctx.fillText(te ? 'పడమర' : 'WEST', 800, 200); ctx.textAlign = 'left';
+
+      // slab
+      poly([P(slab.x0, slab.y0, 0), P(slab.x1, slab.y0, 0), P(slab.x1, slab.y0, -0.5), P(slab.x0, slab.y0, -0.5)], C.side, C.edge);
+      poly([P(slab.x1, slab.y0, 0), P(slab.x1, slab.y1, 0), P(slab.x1, slab.y1, -0.5), P(slab.x1, slab.y0, -0.5)], C.side, C.edge);
+      poly([P(slab.x0, slab.y0, 0), P(slab.x1, slab.y0, 0), P(slab.x1, slab.y1, 0), P(slab.x0, slab.y1, 0)], C.top, C.edge);
+      ctx.strokeStyle = C.joint; ctx.lineWidth = 1;
+      for (let x = -3; x <= 3; x += 1.5) { const a = P(x, slab.y0, 0), b = P(x, slab.y1, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      for (let y = -1.5; y <= 1.5; y += 1.5) { const a = P(slab.x0, y, 0), b = P(slab.x1, y, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+
+      const ps = panels();
+      if (alt > 0.5) {
+        // shadows on the slab (z = 0), one union path so overlaps don't double-darken
+        const sx = -d.x / d.z, sy = -d.y / d.z; // ground offset per metre of height
+        const clip = () => { ctx.beginPath(); [P(slab.x0, slab.y0, 0), P(slab.x1, slab.y0, 0), P(slab.x1, slab.y1, 0), P(slab.x0, slab.y1, 0)].forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.clip(); };
+        ctx.save(); clip(); ctx.beginPath();
+        for (let k = 0; k <= 24; k++) {
+          const hgt = (tank.h * k) / 24, cx = tank.x + sx * hgt, cy = tank.y + sy * hgt;
+          for (let a = 0; a <= 24; a++) { const th = (a / 24) * Math.PI * 2, p = P(cx + Math.cos(th) * tank.r, cy + Math.sin(th) * tank.r, 0); a ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
+          ctx.closePath();
+        }
+        const corners = [[stair.x0, stair.y0], [stair.x1, stair.y0], [stair.x1, stair.y1], [stair.x0, stair.y1]];
+        const sh = hull(corners.flatMap(([x, y]) => [P(x, y, 0), P(x + sx * stair.h, y + sy * stair.h, 0)]));
+        sh.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
+        for (const p of ps) {
+          const pts = [[p.x, p.y, p.z + 0.32], [p.x + p.w, p.y, p.z + 0.32], [p.x + p.w, p.y + p.d, p.z], [p.x, p.y + p.d, p.z]].map(([x, y, z]) => P(x + sx * z, y + sy * z, 0));
+          pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.closePath();
+        }
+        ctx.fillStyle = C.sh; ctx.fill('nonzero'); ctx.restore();
+      }
+
+      // far objects first: stair room and tank (south = further away), then the array
+      const st = stair;
+      poly([P(st.x0, st.y0, 0), P(st.x1, st.y0, 0), P(st.x1, st.y0, st.h), P(st.x0, st.y0, st.h)], C.stairA, C.edge);
+      poly([P(st.x0, st.y0, 0), P(st.x0, st.y1, 0), P(st.x0, st.y1, st.h), P(st.x0, st.y0, st.h)], C.stairB, C.edge);
+      poly([P(st.x0, st.y0, st.h), P(st.x1, st.y0, st.h), P(st.x1, st.y1, st.h), P(st.x0, st.y1, st.h)], C.stairTop, C.edge);
+      const pl = 0.78;
+      poly([P(tank.x - pl, tank.y - pl, 0), P(tank.x + pl, tank.y - pl, 0), P(tank.x + pl, tank.y - pl, tank.base), P(tank.x - pl, tank.y - pl, tank.base)], C.plinth, '#5c2e20');
+      poly([P(tank.x + pl, tank.y - pl, 0), P(tank.x + pl, tank.y + pl, 0), P(tank.x + pl, tank.y + pl, tank.base), P(tank.x + pl, tank.y - pl, tank.base)], '#9c5640', '#5c2e20');
+      const tb = P(tank.x, tank.y, tank.base), tt = P(tank.x, tank.y, tank.h), rx = 36, ry = 15;
+      ctx.fillStyle = C.tank; ctx.strokeStyle = C.edge; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.ellipse(tb.x, tb.y, rx, ry, 0, 0, Math.PI); ctx.lineTo(tt.x - rx, tt.y); ctx.ellipse(tt.x, tt.y, rx, ry, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(tt.x, tt.y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = C.tankTop; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C.text; ctx.font = '600 11px "Instrument Sans Variable", system-ui';
+      ctx.fillText(te ? 'ట్యాంక్ 2.4 మీ' : 'TANK 2.4 m', tt.x - 30, tt.y - 22);
+      const sl = P((st.x0 + st.x1) / 2, st.y1, st.h);
+      ctx.fillText(te ? 'మెట్ల గది' : 'STAIR ROOM', sl.x - 30, sl.y - 10);
+
+      let shadedPanels = 0, totalShade = 0;
+      const rowWorst = [0, 0];
+      // draw rows back (south, row 1) to front
+      for (const p of [...ps].sort((a, b) => b.y - a.y)) {
+        let n = 0, s = 0;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+          const u = (i + 0.5) / 4, v = (j + 0.5) / 4;
+          n++; if (alt <= 0.5 || shaded(p.x + p.w * u, p.y + p.d * v, p.z + 0.32 * (1 - v), d)) s++;
+        }
+        const f = s / n;
+        totalShade += f; if (f > 0.05) shadedPanels++;
+        rowWorst[p.row] = Math.max(rowWorst[p.row], f);
+        if (p.z > 1) { // legs of the elevated structure
+          ctx.strokeStyle = dark ? '#8a909a' : '#6e747a'; ctx.lineWidth = 2;
+          for (const [lx, ly] of [[p.x + 0.1, p.y + 0.1], [p.x + p.w - 0.1, p.y + p.d - 0.1]]) { const a = P(lx, ly, 0), b = P(lx, ly, p.z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        }
+        const pts = [P(p.x, p.y, p.z + 0.32), P(p.x + p.w, p.y, p.z + 0.32), P(p.x + p.w, p.y + p.d, p.z), P(p.x, p.y + p.d, p.z)];
+        const lit = Math.max(0, Math.min(1, alt / 50));
+        const base = `rgb(${Math.round(30 + 22 * lit)},${Math.round(52 + 40 * lit)},${Math.round(96 + 60 * lit)})`;
+        poly(pts, f > 0.4 ? '#141820' : f > 0.05 ? '#1c2636' : base, f > 0.05 ? '#e2683c' : (dark ? '#8796b8' : '#d9d4c8'), f > 0.05 ? 2 : 1.2);
+        // cell lines
+        ctx.strokeStyle = 'rgba(170,195,255,.22)'; ctx.lineWidth = 1;
+        for (let k = 1; k < 3; k++) { const a = P(p.x + (p.w * k) / 3, p.y, p.z + 0.32), b = P(p.x + (p.w * k) / 3, p.y + p.d, p.z); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+
+      // the sun handle
+      const sp = arcPt(S.hour);
+      const up = alt > 0;
+      const halo = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, 46);
+      halo.addColorStop(0, up ? 'rgba(246,173,60,.9)' : 'rgba(150,150,170,.5)'); halo.addColorStop(1, 'rgba(246,173,60,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sp.x, sp.y, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = up ? '#fff5d1' : '#c9c9d4'; ctx.strokeStyle = '#c96a1b'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // numbers
+      const clear = (clearSkyGhi(alt) / 1000) * 1.1 * PR * 5.5;
+      const rowFactor = (w: number) => 1 - Math.min(0.92, w * 1.25); // a string follows its worst module
+      const out = alt > 0 ? (clear * (rowFactor(rowWorst[0]) + rowFactor(rowWorst[1]))) / 2 : 0;
+      const m = (k: string) => root.querySelector<HTMLElement>(`[data-st-m="${k}"]`)!;
+      m('shaded').textContent = `${shadedPanels} ${L('of', '/')} 10`;
+      m('shaded').dataset.bad = String(shadedPanels > 0);
+      m('kw').textContent = `${out.toFixed(2)} kW`;
+      m('loss').textContent = alt > 0 && clear > 0.01 ? `${Math.round((1 - out / clear) * 100)}%` : '—';
+      m('loss').dataset.bad = String(alt > 0 && clear > 0.01 && out / clear < 0.95);
+      const ci = Math.round(az / 45) % 8;
+      m('sun').textContent = alt > 0 ? `${alt.toFixed(0)}° · ${te ? COMPASS_TE[ci] : COMPASS[ci]}` : L('below horizon', 'దిగంతం కింద');
+      root.querySelector('[data-st-time]')!.textContent = `${fmtHour(S.hour)} IST`;
+      hourIn.value = String(S.hour);
+    };
+
+    // pointer: drag the sun along the arc
+    let drag = false;
+    const fromPointer = (e: PointerEvent) => {
+      const r = cv.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * W;
+      // invert arcPt: x = 432 + cos(ang)·330, ang = π(0.92 − 0.84t)
+      const ang = Math.acos(Math.max(-1, Math.min(1, (x - 432) / 330)));
+      const t = Math.max(0, Math.min(1, (0.92 - ang / Math.PI) / 0.84));
+      S.hour = rise + t * (set - rise);
+      root.querySelector<HTMLElement>('[data-st-hint]')!.style.opacity = '0';
+      draw();
+    };
+    cv.addEventListener('pointerdown', (e) => { drag = true; cv.setPointerCapture(e.pointerId); fromPointer(e); });
+    cv.addEventListener('pointermove', (e) => { if (drag) fromPointer(e); });
+    cv.addEventListener('pointerup', () => (drag = false));
+    cv.addEventListener('pointercancel', () => (drag = false));
+    hourIn.addEventListener('input', () => { S.hour = +hourIn.value; draw(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-st-date]').forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.stDate!;
+      if (v === 'today') {
+        const now = istNow();
+        S.date = now.dateStr;
+        const { rise: r0, set: s0 } = riseSet(now.dateStr);
+        if (now.hour > r0 + 0.3 && now.hour < s0 - 0.2) S.hour = now.hour;
+      } else S.date = `${year}-${v}`;
+      root.querySelectorAll('[data-st-date]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      draw();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-st-layout]').forEach((b) => b.addEventListener('click', () => {
+      S.layout = b.dataset.stLayout as typeof S.layout;
+      root.querySelectorAll('[data-st-layout]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      draw();
+    }));
+    const mo = new MutationObserver(draw);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // a short demo sweep the first time it comes into view, so the shadow visibly moves
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const from = 13.2, to = 15.5, t0 = performance.now();
+      const step = (now: number) => {
+        if (drag) return;
+        const k = Math.min(1, (now - t0) / 2200);
+        S.hour = from + (to - from) * (1 - (1 - k) ** 3);
+        draw();
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, { threshold: 0.4 });
+    io.observe(cv);
+    draw();
+    cleanup = () => { mo.disconnect(); io.disconnect(); };
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });
+</script>
+
+<style>
+  .st { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .stage { padding: 8px; position: relative; overflow: hidden; }
+  canvas { width: 100%; height: auto; display: block; border-radius: calc(var(--r) - 2px); cursor: grab; touch-action: pan-y; }
+  canvas:active { cursor: grabbing; }
+  .hint { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); font: 600 .76rem var(--f-sans); letter-spacing: .04em; background: rgba(12,14,20,.72); color: #f4efe6; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .5s; white-space: nowrap; }
+  .side { display: grid; gap: 18px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; border-top: 1.5px solid var(--ink); }
+  .metrics div { padding: 12px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 2px; }
+  .metrics div:nth-child(odd) { padding-right: 12px; border-right: 1px solid var(--rule); }
+  .metrics div:nth-child(even) { padding-left: 12px; }
+  .metrics dt { font-size: .76rem; color: var(--ink-3); }
+  .metrics dd { font: 600 1.3rem var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .metrics dd[data-bad='true'] { color: #d4532a; }
+  :lang(te) .metrics dd { font-family: var(--f-te); letter-spacing: 0; }
+  .fine { font-size: .8rem; color: var(--ink-3); }
+  @media (max-width: 900px) { .st { grid-template-columns: 1fr; } }
+</style>

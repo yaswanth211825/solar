@@ -1,0 +1,258 @@
+---
+/**
+ * Today, scrolled. Scrolling this section moves the real sky behind the page from just before
+ * sunrise to after sunset. Every number follows today's real irradiance over Hyderabad
+ * (Open-Meteo), or the clear-sky model if the weather can't be fetched (and says so).
+ */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const chapters = [
+  { id: 'pre', to: '/government', en: ['Before sunrise', 'The grid carries everything. Off-grid street lights are finishing their night on battery.'], te: ['సూర్యోదయానికి ముందు', 'అంతా గ్రిడ్ మీదే. ఆఫ్-గ్రిడ్ వీధి దీపాలు బ్యాటరీతో రాత్రి పని ముగిస్తున్నాయి.'] },
+  { id: 'pump', to: '/farm', en: ['Pumps start', 'Around 150 W/m² a DC pump drive wakes up. Water flows without waiting for the three-phase feeder.'], te: ['పంపులు మొదలవుతాయి', 'సుమారు 150 W/m² ఎండ రాగానే DC పంపు నడుస్తుంది. త్రీ-ఫేజ్ కరెంటు కోసం ఎదురుచూపు లేదు.'] },
+  { id: 'home', to: '/homes', en: ['Homes cover the morning', 'A 3 kW roof runs the fridge, fans and geyser, and starts sending the surplus to the grid.'], te: ['ఉదయం ఇంటి అవసరాలు', '3 kW పైకప్పు ఫ్రిజ్, ఫ్యాన్లు, గీజర్ నడిపి, మిగిలినది గ్రిడ్‌కు పంపుతుంది.'] },
+  { id: 'biz', to: '/business', en: ['Peak sun, peak load', 'Factories draw the most when the sun is highest. Every unit made here replaces a daytime unit at the full tariff.'], te: ['గరిష్ఠ ఎండ, గరిష్ఠ లోడ్', 'సూర్యుడు ఎత్తులో ఉన్నప్పుడే ఫ్యాక్టరీలు ఎక్కువ కరెంటు వాడతాయి. ఇక్కడ తయారైన ప్రతి యూనిట్ పూర్తి టారిఫ్ యూనిట్‌ను తగ్గిస్తుంది.'] },
+  { id: 'shade', to: '/how-we-work', en: ['Shadows grow', 'As the sun drops west, tanks and stair rooms throw longer shadows. A design that ignores them loses the afternoon.'], te: ['నీడలు పెరుగుతాయి', 'సూర్యుడు పడమరకు వాలే కొద్దీ ట్యాంకులు, మెట్ల గదుల నీడలు పొడవవుతాయి. వాటిని లెక్కించని డిజైన్ మధ్యాహ్నం నష్టపోతుంది.'] },
+  { id: 'dusk', to: '/subsidies', en: ['The meter turns around', 'The net meter that ran backwards all day now runs forward. At month end, the DISCOM bills only the difference.'], te: ['మీటర్ దిశ మారుతుంది', 'పగలంతా వెనక్కి తిరిగిన నెట్ మీటర్ ఇప్పుడు ముందుకు తిరుగుతుంది. నెలాఖరున DISCOM తేడాకు మాత్రమే బిల్లు వేస్తుంది.'] },
+  { id: 'night', to: '/government', en: ['Lights on', 'Panels rest. Batteries charged during the day light the village roads until dawn.'], te: ['దీపాలు వెలిగాయి', 'ప్యానెళ్లు విశ్రాంతి తీసుకుంటాయి. పగలు ఛార్జ్ అయిన బ్యాటరీలు తెల్లవారే వరకు గ్రామ రోడ్లను వెలిగిస్తాయి.'] },
+];
+---
+<section class="ds" data-ds aria-labelledby="ds-h">
+  <div class="sticky">
+    <div class="wrap grid">
+      <div class="story">
+        <p class="stamp"><b>●</b>{L('Today in Hyderabad, scrolled', 'ఈ రోజు హైదరాబాద్ — స్క్రోల్ చేయండి')}</p>
+        <h2 id="ds-h" class="visually-hidden">{L('One solar day, from today’s real weather', 'ఈ రోజు నిజమైన వాతావరణంతో ఒక సౌర దినం')}</h2>
+        <p class="clock"><span data-ds="time">06:00</span><small>IST</small></p>
+        <div class="chapters">
+          {chapters.map((c, i) => (
+            <article class="ch" data-ch={c.id} aria-hidden={i === 0 ? 'false' : 'true'}>
+              <h3>{L(c.en[0], c.te[0])}</h3>
+              <p>{L(c.en[1], c.te[1])}</p>
+              <a class="go" href={href(lang, c.to)} tabindex={i === 0 ? 0 : -1}>{L('See how', 'ఎలాగో చూడండి')} →</a>
+            </article>
+          ))}
+        </div>
+        <p class="src small" data-ds="src"></p>
+      </div>
+
+      <div class="panel">
+        <div class="curve">
+          <div class="head"><span>{L('3 kW roof, today', '3 kW పైకప్పు, ఈ రోజు')}</span><b><span data-ds="kw">0.00</span> kW</b></div>
+          <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+            <defs><clipPath id="ds-clip"><rect data-ds="clip" x="0" y="0" width="0" height="120" /></clipPath></defs>
+            <path class="ghost" data-ds="ghost" d="" />
+            <path class="fill" data-ds="fill" d="" clip-path="url(#ds-clip)" />
+            <circle class="dot" data-ds="dot" r="5" cx="0" cy="116" />
+          </svg>
+          <div class="foot"><span>{L('Units so far', 'ఇప్పటి వరకు యూనిట్లు')} <b data-ds="units">0.0</b></span><span data-ds="wxline"></span></div>
+        </div>
+
+        <ul class="gauges">
+          <li class="g g-pump" data-g="pump">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 50h44" class="gl"/><path d="M18 50V30h10v20M23 30V18h16" class="gl"/><path class="flow" d="M39 18c6 4 8 14 4 26" /></svg>
+            <span class="gk">{L('5 HP farm pump', '5 HP వ్యవసాయ పంపు')}</span>
+            <b><span data-ds="lpm">0</span> {L('L/min', 'లీ/ని')}</b>
+          </li>
+          <li class="g g-meter" data-g="meter">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="20" class="gl"/><g class="spin"><path d="M30 12v8M30 40v8M12 30h8M40 30h8" class="gl"/></g></svg>
+            <span class="gk">{L('Home net meter', 'ఇంటి నెట్ మీటర్')}</span>
+            <b data-ds="meter">—</b>
+          </li>
+          <li class="g g-biz" data-g="biz">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 50V30l12-6v6l12-6v6l12-6v26z" class="gl"/><rect class="bar" data-ds="bizbar" x="8" y="50" width="36" height="0"/></svg>
+            <span class="gk">{L('Factory load from solar', 'సోలార్‌తో ఫ్యాక్టరీ లోడ్')}</span>
+            <b><span data-ds="biz">0</span>%</b>
+          </li>
+          <li class="g g-light" data-g="light">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M22 52V14h16" class="gl"/><rect x="32" y="12" width="12" height="5" class="lamp"/><path class="beam" d="M34 17h8l10 33H24z"/></svg>
+            <span class="gk">{L('Street lights', 'వీధి దీపాలు')}</span>
+            <b data-ds="light">—</b>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><span data-ds="bar"></span></div>
+  </div>
+</section>
+
+<script>
+  import { istNow, riseSet, sunAt } from '../lib/solar';
+  import { weatherNow } from '../lib/weather';
+  import { ghiAt, kwFromGhi, clearSkyGhi, unitsToday } from '../lib/pv';
+  import { fmtHour } from '../data/day';
+  import { trClient } from '../i18n';
+
+  let cleanup: (() => void) | null = null;
+  function bind() {
+    cleanup?.(); cleanup = null;
+    const el = document.querySelector<HTMLElement>('[data-ds]');
+    if (!el) return;
+    const L = trClient();
+    const root = document.documentElement;
+    const day = (window as any).__day;
+    const q = (k: string) => el.querySelector<HTMLElement>(`[data-ds="${k}"]`)!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { dateStr } = istNow();
+    const { rise, set } = riseSet(dateStr);
+    const H0 = rise - 0.8, H1 = set + 1.4;
+    const X = (h: number) => ((h - H0) / (H1 - H0)) * 400;
+    let peak = 1;
+
+    const drawCurve = () => {
+      const wx = weatherNow();
+      peak = clearSkyGhi(sunAt((rise + set) / 2, dateStr).alt) || 1;
+      let f = '', g = '';
+      for (let h = rise; h <= set + 0.001; h += 0.08) {
+        const x = X(h).toFixed(1);
+        f += `L${x},${(116 - (ghiAt(h, dateStr, wx).ghi / peak) * 104).toFixed(1)}`;
+        g += `${g ? 'L' : 'M'}${x},${(116 - (clearSkyGhi(sunAt(h, dateStr).alt) / peak) * 104).toFixed(1)}`;
+      }
+      q('fill').setAttribute('d', `M${X(rise).toFixed(1)},116${f}L${X(set).toFixed(1)},116Z`);
+      q('ghost').setAttribute('d', g);
+      q('src').textContent = wx
+        ? L(`Today's real irradiance over Hyderabad · Open-Meteo, updated ${wx.time.slice(11)} IST`, `హైదరాబాద్‌పై ఈ రోజు నిజమైన ఎండ · Open-Meteo, ${wx.time.slice(11)} IST`)
+        : L('Clear-sky estimate (live weather unavailable)', 'నిర్మల ఆకాశ అంచనా (ప్రత్యక్ష వాతావరణం అందలేదు)');
+    };
+
+    const chapterFor = (h: number, ghi: number) =>
+      h < rise + 0.2 ? 'pre' : h < 8.6 ? 'pump' : h < 11.2 ? 'home' : h < 13.6 ? 'biz' : h < 16.2 ? 'shade' : ghi > 5 || h < set + 0.25 ? 'dusk' : 'night';
+    let current = '';
+    const render = (h: number) => {
+      const wx = weatherNow();
+      const { ghi } = ghiAt(h, dateStr, wx);
+      const kw = kwFromGhi(3, ghi);
+      q('time').textContent = fmtHour(h);
+      q('kw').textContent = kw.toFixed(2);
+      q('units').textContent = unitsToday(3, dateStr, wx, h).toFixed(1);
+      q('clip').setAttribute('width', X(h).toFixed(1));
+      q('dot').setAttribute('cx', X(h).toFixed(1));
+      q('dot').setAttribute('cy', (116 - (ghi / peak) * 104).toFixed(1));
+      const cloud = wx?.hourly.cloud[Math.min(23, Math.max(0, Math.floor(h)))];
+      q('wxline').textContent = cloud !== undefined ? `${Math.round(cloud)}% ${L('cloud', 'మేఘాలు')}` : '';
+      // pump: DC drive starts ~150 W/m², 5 HP gives ~250 L/min at full sun (indicative)
+      const lpm = ghi < 150 ? 0 : Math.round(Math.min(1, (ghi - 150) / 650) * 250);
+      q('lpm').textContent = String(lpm);
+      el.style.setProperty('--flow', String(lpm / 250));
+      // home: 3 kW roof against a typical 12-unit/day Hyderabad home profile
+      const use = 0.5 * (0.7 + 0.9 * Math.exp(-((h - 8) ** 2) / 3) + 1.3 * Math.exp(-((h - 20.5) ** 2) / 4));
+      const net = kw - use;
+      q('meter').textContent = net > 0.05 ? L(`Exporting ${net.toFixed(1)} kW ←`, `${net.toFixed(1)} kW ఎగుమతి ←`) : L(`Importing ${(-net).toFixed(1)} kW →`, `${(-net).toFixed(1)} kW దిగుమతి →`);
+      el.classList.toggle('exporting', net > 0.05);
+      el.style.setProperty('--spin-speed', `${Math.max(0.6, 4 - Math.abs(net) * 2.5)}s`);
+      // factory: 100 kW plant on a 150 kW daytime load (8:00–18:00)
+      const load = h > 8 && h < 18 ? 150 : 25;
+      const biz = Math.min(100, Math.round((kwFromGhi(100, ghi) / load) * 100));
+      q('biz').textContent = String(biz);
+      q('bizbar').setAttribute('y', String(50 - biz * 0.26));
+      q('bizbar').setAttribute('height', String(biz * 0.26));
+      const { alt } = sunAt(h, dateStr);
+      const lightsOn = alt < 2;
+      q('light').textContent = lightsOn ? L('On · battery', 'వెలుగుతున్నాయి · బ్యాటరీ') : L('Off · charging', 'ఆఫ్ · ఛార్జ్ అవుతోంది');
+      el.classList.toggle('lights', lightsOn);
+      const ch = chapterFor(h, ghi);
+      if (ch !== current) {
+        current = ch;
+        el.querySelectorAll<HTMLElement>('[data-ch]').forEach((a) => {
+          const on = a.dataset.ch === ch;
+          a.setAttribute('aria-hidden', String(!on));
+          a.querySelector('a')?.setAttribute('tabindex', on ? '0' : '-1');
+        });
+      }
+    };
+
+    let inView = false;
+    const onScroll = () => {
+      const r = el.getBoundingClientRect();
+      const total = r.height - innerHeight;
+      const p = Math.max(0, Math.min(1, -r.top / Math.max(1, total)));
+      const visible = r.top < innerHeight && r.bottom > 0;
+      if (visible !== inView) {
+        inView = visible;
+        root.classList.toggle('sky-scrub', visible);
+        if (!visible) day?.scrub(null);
+      }
+      q('bar').style.transform = `scaleX(${p})`;
+      if (!visible) return;
+      const h = H0 + (H1 - H0) * p;
+      if (!reduced) day?.scrub(h);
+      render(h);
+    };
+    const onWeather = () => { drawCurve(); onScroll(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll, { passive: true });
+    addEventListener('weather', onWeather);
+    drawCurve(); render(H0); onScroll();
+    cleanup = () => {
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+      removeEventListener('weather', onWeather);
+      root.classList.remove('sky-scrub');
+      day?.scrub(null);
+    };
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });
+</script>
+
+<style>
+  .ds { position: relative; height: 520vh; color: #f4efe6; }
+  .sticky { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
+  :global([data-sky='light']) .ds { color: #10131b; }
+  .grid { display: grid; grid-template-columns: 1fr minmax(320px, 520px); gap: clamp(24px, 5vw, 80px); align-items: center; width: 100%; padding-top: var(--header-h); }
+  .story { display: grid; gap: 14px; }
+  .story .stamp { color: inherit; opacity: .8; }
+  .clock { font: 600 clamp(4rem, 2.5rem + 8vw, 9rem)/.9 var(--f-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 10px; text-shadow: 0 2px 30px rgba(0,0,0,.18); }
+  .clock small { font-size: .16em; letter-spacing: .1em; opacity: .7; }
+  .chapters { display: grid; min-height: 10.5em; }
+  .ch { grid-area: 1 / 1; display: grid; gap: 8px; align-content: start; opacity: 0; transform: translateY(14px); transition: opacity .5s var(--ease-out), transform .6s var(--ease-out); pointer-events: none; }
+  .ch[aria-hidden='false'] { opacity: 1; transform: none; pointer-events: auto; }
+  .ch h3 { font: 600 clamp(1.4rem, 1.1rem + 1.4vw, 2.2rem)/1.1 var(--f-display); letter-spacing: -.035em; }
+  :lang(te) .ch h3 { font-family: var(--f-te); letter-spacing: 0; line-height: 1.3; }
+  .ch p { max-width: 46ch; opacity: .9; font-size: 1.02rem; }
+  .go { justify-self: start; color: inherit; font-weight: 600; text-underline-offset: 4px; }
+  .src { opacity: .65; font-size: .74rem; }
+  .panel { display: grid; gap: 14px; }
+  .curve, .g { background: rgba(12, 15, 24, .42); border: 1px solid rgba(255,255,255,.14); border-radius: var(--r-lg, 14px); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
+  :global([data-sky='light']) :is(.curve, .g) { background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.7); }
+  .curve { padding: 16px; display: grid; gap: 8px; }
+  .head, .foot { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; opacity: .9; font-variant-numeric: tabular-nums; }
+  .head b { font: 600 1.4rem var(--f-display); letter-spacing: -.04em; }
+  .curve svg { width: 100%; height: clamp(90px, 14vh, 140px); overflow: visible; }
+  .ghost { fill: none; stroke: currentColor; stroke-opacity: .3; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .fill { fill: rgba(253, 181, 21, .5); stroke: #fdb515; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .dot { fill: #fff3cf; stroke: #f2650f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .gauges { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .g { padding: 12px; display: grid; grid-template-columns: 44px 1fr; grid-template-areas: 'i k' 'i v'; gap: 0 10px; align-items: center; }
+  .g svg { grid-area: i; width: 44px; height: 44px; overflow: visible; }
+  .gk { grid-area: k; font-size: .74rem; opacity: .75; line-height: 1.3; }
+  .g b { grid-area: v; font: 600 1rem var(--f-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  :lang(te) .g b { font-family: var(--f-te); letter-spacing: 0; }
+  .gl { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow { fill: none; stroke: #4fb3ff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 4 5; opacity: calc(.15 + var(--flow, 0) * .85); animation: flow .5s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -9; } }
+  .spin { transform-origin: 30px 30px; animation: spin var(--spin-speed, 3s) linear infinite; animation-direction: normal; }
+  .exporting .spin { animation-direction: reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { fill: #fdb515; transition: y .3s, height .3s; }
+  .lamp { fill: #2b303c; }
+  .beam { fill: rgba(255, 210, 130, .5); opacity: 0; transition: opacity .6s; }
+  .lights .lamp { fill: #ffd894; }
+  .lights .beam { opacity: 1; }
+  .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.12); }
+  .progress span { display: block; height: 100%; background: linear-gradient(90deg, #f2650f, #fdb515, #f2650f); transform-origin: left; transform: scaleX(0); }
+  @media (max-width: 900px) {
+    .ds { height: 600vh; }
+    .grid { grid-template-columns: 1fr; gap: 14px; align-content: center; }
+    .clock { font-size: clamp(3rem, 2rem + 8vw, 5rem); }
+    .chapters { min-height: 8.8em; }
+    .ch p { font-size: .94rem; }
+    .curve { padding: 12px; }
+    .curve svg { height: 72px; }
+    .gauges { gap: 8px; }
+    .g { padding: 9px; grid-template-columns: 34px 1fr; }
+    .g svg { width: 34px; height: 34px; }
+  }
+  @media (max-width: 900px) and (max-height: 700px) { .src, .story .stamp { display: none; } .chapters { min-height: 7.6em; } }
+  @media (prefers-reduced-motion: reduce) { .flow, .spin { animation: none; } }
+</style>

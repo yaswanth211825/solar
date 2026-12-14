@@ -1,0 +1,31 @@
+---
+/**
+ * First visit only. A 6×10 solar module whose cells light as the page's real assets finish
+ * loading (fonts, images, the sky). When the last cell lights, the module's frame grows
+ * into the page. Skipped for the rest of the session and for reduced motion.
+ */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const cells = Array.from({ length: 60 });
+---
+<div class="loader" data-loader aria-hidden="true">
+  <div class="module" data-module>
+    {cells.map(() => <i></i>)}
+  </div>
+  <p class="cap mono"><span data-loader-pct>00</span>% · {L('Connecting to the sun over Hyderabad', 'హైదరాబాద్ సూర్యుడితో కలుస్తోంది')}</p>
+</div>
+
+<style>
+  .loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; align-content: center; gap: 28px; background: #0c0f16; color: #8b93a3; transition: opacity 0.7s var(--ease-io) 0.35s, visibility 0s linear 1.1s; }
+  :global(html.seen) .loader, :global(html.loaded) .loader { opacity: 0; visibility: hidden; pointer-events: none; }
+  :global(html.seen) .loader { transition: none; }
+  .module { display: grid; grid-template-columns: repeat(6, 18px); gap: 3px; padding: 9px; border: 1.5px solid #3a4152; border-radius: 3px; transition: transform 1s var(--ease-io), border-color .4s; }
+  .module i { height: 27px; border: 1px solid #262c3a; background: #121722; transition: background-color .25s, border-color .25s, box-shadow .4s; }
+  .module i.on { background: linear-gradient(155deg, #1b3a86, #0e1f4f 60%, #18306c); border-color: #3f63b8; }
+  .module i.on.glint { box-shadow: inset 0 0 0 40px rgba(255, 214, 150, 0.35); }
+  :global(html.loaded) .module { transform: scale(14); border-color: transparent; }
+  .cap { font: 650 0.72rem var(--f-sans); font-stretch: 80%; letter-spacing: 0.14em; text-transform: uppercase; }
+  @media (prefers-reduced-motion: reduce) { .loader { display: none; } }
+  @media (scripting: none) { .loader { display: none; } }
+</style>

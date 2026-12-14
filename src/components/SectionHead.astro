@@ -1,0 +1,14 @@
+---
+interface Props { stamp: string; title: string; lead?: string; id?: string }
+const { stamp, title, lead, id } = Astro.props;
+---
+<header class="sh" data-reveal>
+  <p class="stamp"><b>●</b>{stamp}</p>
+  <h2 id={id} set:html={title} />
+  {lead && <p class="lead">{lead}</p>}
+</header>
+<style>
+  .sh { display: grid; gap: 14px; margin-bottom: clamp(32px, 5vw, 64px); max-width: 860px; }
+  .sh .stamp b { font-size: .6rem; }
+  h2 :global(em) { color: inherit; }
+</style>

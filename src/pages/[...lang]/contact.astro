@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import ContactPanel from '../../components/ContactPanel.astro';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+---
+<Base title={L('Contact', 'సంప్రదించండి')} description={L('Book a free site survey with Varna Solar. WhatsApp, callback or visit our head office in Sanjeeva Reddy Nagar, Hyderabad.', 'వర్ణ సోలార్‌తో ఉచిత సైట్ సర్వే బుక్ చేయండి. WhatsApp, కాల్‌బ్యాక్ లేదా సంజీవ రెడ్డి నగర్, హైదరాబాద్‌లోని మా ప్రధాన కార్యాలయానికి రండి.')}>
+  <PageIntro kicker={L('Contact · Hyderabad desk', 'సంప్రదింపు · హైదరాబాద్ డెస్క్')} title={L('One link. <em>No pop-ups.</em>', 'ఒక్క లింక్. <em>పాప్-అప్‌లు లేవు.</em>')} lead={L('Tell us where you are and roughly what you use. An engineer — not a call centre — replies the same working day.', 'మీరు ఎక్కడ ఉన్నారో, సుమారుగా ఎంత వాడతారో చెప్పండి. కాల్ సెంటర్ కాదు — ఇంజనీర్ అదే పనిదినం జవాబిస్తారు.')} />
+  <section class="band"><div class="wrap"><ContactPanel /></div></section>
+</Base>

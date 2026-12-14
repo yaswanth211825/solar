@@ -1,0 +1,78 @@
+---
+import { company, branches } from '../data/company';
+import { day } from '../data/day';
+import { RULES_VERIFIED } from '../data/rules';
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const poles = Array.from({ length: 9 });
+---
+<footer class="site-footer" transition:persist={`footer-${lang}`}>
+  <div class="lights" aria-hidden="true">
+    {poles.map((_, i) => <span class="pole" style={`--i:${i}`}><i></i></span>)}
+  </div>
+
+  <div class="wrap">
+    <div class="cta">
+      <p class="stamp"><span data-lights-note>{L('Street lights switch on at sunset', 'సూర్యాస్తమయానికి వీధి దీపాలు వెలుగుతాయి')}</span></p>
+      <h2>{L('When the panels rest,', 'ప్యానెళ్లు విశ్రమిస్తే,')}<br /><em>{L('the road lights come on.', 'రోడ్డు దీపాలు వెలుగుతాయి.')}</em></h2>
+      <div class="actions">
+        <a class="btn btn--solid" href={href(lang, '/contact')}>{L('Book a free site survey', 'ఉచిత సైట్ సర్వే బుక్ చేయండి')} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="phone mono" href={`tel:${company.phone.tel}`}>{company.phone.display}</a>
+      </div>
+    </div>
+
+    <div class="cols">
+      <nav aria-label={L('Through the day', 'రోజంతా')}>
+        <p class="h">{L('Through the day', 'రోజంతా')}</p>
+        <ul>{day.map((d) => <li><a href={href(lang, d.href)}>{L(d.label, d.te)}</a></li>)}</ul>
+      </nav>
+      <div>
+        <p class="h">{L('Offices', 'కార్యాలయాలు')}</p>
+        <ul>{branches.map((b) => <li>{L(b.name, b.te)} <span class="muted">· {b.discom}</span></li>)}</ul>
+      </div>
+      <div>
+        <p class="h">{L('Head office', 'ప్రధాన కార్యాలయం')}</p>
+        <address>{company.hq.address}</address>
+        <p><a href={`mailto:${company.email}`}>{company.email}</a></p>
+      </div>
+    </div>
+
+    <div class="legal mono">
+      <span>© {new Date().getFullYear()} {company.legalName}</span>
+      <span>CIN {company.cin}</span>
+      <span>{L(`Subsidy rules verified ${RULES_VERIFIED.label}`, `సబ్సిడీ నియమాలు ${RULES_VERIFIED.label}లో తనిఖీ`)} · <a href={href(lang, '/subsidies')}>{L('sources', 'ఆధారాలు')}</a></span>
+      <span>{L('Weather: Open-Meteo · Map: geoBoundaries', 'వాతావరణం: Open-Meteo · పటం: geoBoundaries')}</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { position: relative; z-index: 1; background: #0e1119; color: #e9e3d7; padding-bottom: 28px; overflow: hidden; }
+  .lights { display: flex; justify-content: space-around; height: clamp(110px, 18vw, 150px); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .pole { position: relative; width: 2px; height: 120px; margin-top: 30px; background: linear-gradient(#5b6170, #2a2e38); }
+  .pole::before { content: ''; position: absolute; top: -3px; left: -14px; width: 30px; height: 6px; border-radius: 3px; background: #2b303c; transition: background-color .3s, box-shadow .5s; transition-delay: calc(var(--i) * 140ms); }
+  .pole i { position: absolute; top: 3px; left: -70px; width: 142px; height: 160px; background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(255, 199, 115, .42), transparent 72%); opacity: 0; transition: opacity .9s; transition-delay: calc(var(--i) * 140ms + 80ms); }
+  :global(.lights-on) .pole::before { background: #ffd894; box-shadow: 0 0 18px 4px rgba(255, 190, 90, .75); }
+  :global(.lights-on) .pole i { opacity: 1; }
+  .cta { padding-block: clamp(56px, 8vw, 110px) 64px; display: grid; gap: 22px; }
+  .cta h2 { font-size: var(--t-h1); color: #f4efe6; max-width: 20ch; }
+  .cta em { color: #ffcf85; }
+  .stamp { color: #9a958c; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+  .phone { color: #f4efe6; font-size: 1.05rem; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 36px; padding-block: 44px; border-top: 1px solid rgba(255,255,255,.1); font-size: .92rem; }
+  .h { font: 650 .72rem var(--f-sans); font-stretch: 78%; letter-spacing: .12em; text-transform: uppercase; color: #8e897f; margin-bottom: 12px; }
+  ul { list-style: none; padding: 0; display: grid; gap: 7px; }
+  a { color: inherit; text-decoration-color: rgba(255,255,255,.25); }
+  .cols a { text-decoration: none; } .cols a:hover { color: #ffcf85; }
+  address { font-style: normal; color: #c9c3b7; max-width: 34ch; margin-bottom: 10px; }
+  .muted { color: #8e897f; }
+  @media (max-width: 600px) {
+    .pole:nth-child(n+6) { display: none; } .pole { height: 90px; }
+    .cols { gap: 28px; padding-block: 32px; }
+    .cols > div:first-child ul { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .actions { gap: 14px; }
+  }
+  .legal { display: flex; flex-wrap: wrap; gap: 8px 26px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.1); font-size: .72rem; color: #8e897f; }
+</style>

@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import PumpLive from '../../components/PumpLive.astro';
+import PumpSizer from '../../components/PumpSizer.astro';
+import Photo from '../../components/Photo.astro';
+import { sources } from '../../data/rules';
+import { projects } from '../../data/projects';
+import { langOf, tr, href, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const kusum = sources.find((s) => s.topic.startsWith('PM-KUSUM'))!;
+const sathu = projects.find((p) => p.id === 'sathupalli')!.photos!;
+---
+<Base title={L('Solar pumps for farms (PM-KUSUM)', 'పొలాలకు సోలార్ పంపులు (PM-KUSUM)')} description={L('Solar water pumps for farmers in Telangana and Andhra Pradesh under PM-KUSUM. Pump sizing by HP, in Telugu and English, and one-tap calls to the nearest branch.', 'PM-KUSUM కింద తెలంగాణ, ఆంధ్రప్రదేశ్ రైతులకు సోలార్ నీటి పంపులు. HP ప్రకారం సైజు, దగ్గరలోని బ్రాంచ్‌కు ఒక్క ట్యాప్‌తో కాల్.')}>
+  <PageIntro kicker={L('For farmers · PM-KUSUM', 'రైతుల కోసం · PM-KUSUM')} title={L('No forms. <em>One call is enough.</em>', 'ఫారమ్ లేదు. <em>ఒక్క కాల్ చాలు.</em>')} lead={L('Pick your pump size and call us — we guide you through TGREDCO or NREDCAP and install the pump.', 'మీ పంపు సైజు ఎంచుకుని మాకు కాల్ చేయండి — TGREDCO లేదా NREDCAP దరఖాస్తులో సహాయం చేసి, పంపు అమరుస్తాం.')}>
+    {lang === 'en' && <p><a class="btn te-cta" href={href('te', '/farm')} lang="te" hreflang="te">ఈ పేజీ తెలుగులో చదవండి →</a></p>}
+  </PageIntro>
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Your pump, on today’s sun', 'మీ పంపు, ఈ రోజు ఎండతో')} title={L('Pick the HP you already have.', 'మీ దగ్గర ఉన్న HP ఎంచుకోండి.')} lead={L('The pump below runs on today’s real sunlight over Hyderabad. Change the HP and the array, flow and paperwork change with it.', 'కింది పంపు ఈ రోజు హైదరాబాద్ నిజమైన ఎండతో నడుస్తోంది. HP మార్చితే ప్యానెళ్లు, నీటి ప్రవాహం, పత్రాలు కూడా మారతాయి.')} />
+      <div class="stack" style="--gap:24px">
+        <PumpSizer />
+        <PumpLive />
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap grid-2">
+      <div class="stack" style="--gap:14px" data-reveal>
+        <Photo src={sathu[0].src} w={sathu[0].w} h={sathu[0].h} alt={L(sathu[0].alt, sathu[0].altTe)} place={L('Sathupalli · Khammam district', 'సత్తుపల్లి · ఖమ్మం జిల్లా')} ratio="406 / 382" />
+        <Photo src={sathu[2].src} w={sathu[2].w} h={sathu[2].h} alt={L(sathu[2].alt, sathu[2].altTe)} place={L('Handover to the women farmers’ group', 'మహిళా రైతు సంఘానికి అప్పగింత')} ratio="779 / 327" credit={false} />
+      </div>
+      <div class="stack" style="--gap:16px" data-reveal>
+        <p class="stamp"><b>●</b>{L('PM-KUSUM · status, Dec 2026', 'PM-KUSUM · స్థితి, డిసెంబర్ 2026')}</p>
+        <h2>{L("What's true about the scheme today.", 'పథకం గురించి ఈ రోజు నిజం ఇదీ.')}</h2>
+        <dl class="kv">
+          <div><dt>{L('Where you apply', 'ఎక్కడ దరఖాస్తు')}</dt><dd>TGREDCO (TG) · NREDCAP (AP)</dd></div>
+          <div><dt>{L('Deadline extended to', 'గడువు పొడిగింపు')}</dt><dd>{L('31 Mar 2027*', '31 మార్చి 2027*')}</dd></div>
+          <div><dt>{L('Telangana tariff', 'తెలంగాణ టారిఫ్')}</dt><dd>{L('Under review', 'సమీక్షలో ఉంది')}</dd></div>
+          <div><dt>KUSUM 2.0</dt><dd>{L('Proposed, not approved', 'ప్రతిపాదన మాత్రమే, ఆమోదం కాలేదు')}</dd></div>
+        </dl>
+        <p class="small muted">{L("*For projects whose PPA or letter of award was issued by 31 Dec 2025. The exact subsidy depends on the state's current notification, so we confirm it with you on the call instead of printing a number that may change.", '*31 డిసెంబర్ 2025 లోపు PPA లేదా లెటర్ ఆఫ్ అవార్డ్ వచ్చిన ప్రాజెక్టులకు. ఖచ్చితమైన సబ్సిడీ రాష్ట్ర ప్రస్తుత నోటిఫికేషన్‌పై ఆధారపడుతుంది — మారే అంకె ఇక్కడ రాయకుండా, కాల్‌లో మీతో నిర్ధారిస్తాం.')}</p>
+        <p class="small">{kusum.links.map((l, i) => <>{i > 0 && ' · '}<a class="link" href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a></>)}</p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .te-cta { font-family: var(--f-te); }
+</style>

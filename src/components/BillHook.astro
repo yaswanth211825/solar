@@ -1,0 +1,74 @@
+---
+/**
+ * The first interaction: drag your bill, see your system. No form, no personal data.
+ * Hands the numbers to /homes through the URL (bill + pincode only).
+ */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<form class="hook card" action={href(lang, '/homes')} method="get" data-hook>
+  <label class="q" for="hook-bill">{L('Your monthly electricity bill', 'మీ నెలవారీ కరెంటు బిల్లు')}</label>
+  <output class="bill mono" for="hook-bill" data-hook-out>₹3,500</output>
+  <input id="hook-bill" name="bill" type="range" min="500" max="15000" step="100" value="3500" />
+  <div class="row">
+    <label class="pin">
+      <span class="visually-hidden">{L('Pincode', 'పిన్‌కోడ్')}</span>
+      <input class="input mono" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="500038" aria-label={L('Pincode', 'పిన్‌కోడ్')} />
+    </label>
+    <p class="place small" data-hook-place>Hyderabad · TGSPDCL</p>
+  </div>
+  <dl class="out">
+    <div><dt>{L('System', 'సిస్టమ్')}</dt><dd class="mono" data-o="kw">3 kW</dd></div>
+    <div><dt>{L('Panels', 'ప్యానెళ్లు')}</dt><dd class="mono" data-o="panels">6</dd></div>
+    <div><dt>{L('Govt. subsidy', 'ప్రభుత్వ సబ్సిడీ')}</dt><dd class="mono" data-o="sub">₹78,000</dd></div>
+    <div><dt>{L('Bill saved / mo', 'నెలకు ఆదా')}</dt><dd class="mono good" data-o="save">₹2,900</dd></div>
+  </dl>
+  <button class="btn btn--solid go" type="submit">{L('See the full breakdown', 'పూర్తి లెక్క చూడండి')} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+  <p class="fine small">{L('Indicative, from FY 2026–27 tariffs. An engineer confirms on site.', 'FY 2026–27 టారిఫ్‌ల ఆధారంగా అంచనా. ఇంజనీర్ సైట్‌లో నిర్ధారిస్తారు.')}</p>
+</form>
+
+<script>
+  import { sizeHome, inr } from '../lib/calc';
+  import { trClient } from '../i18n';
+  function bind() {
+    const f = document.querySelector<HTMLFormElement>('[data-hook]');
+    if (!f || f.dataset.bound) return;
+    f.dataset.bound = '1';
+    const bill = f.elements.namedItem('bill') as HTMLInputElement;
+    const pin = f.elements.namedItem('pin') as HTMLInputElement;
+    const o = (k: string) => f.querySelector(`[data-o="${k}"]`)!;
+    const render = () => {
+      const r = sizeHome(+bill.value, pin.value);
+      f.querySelector('[data-hook-out]')!.textContent = inr(+bill.value);
+      const L = trClient();
+      f.querySelector('[data-hook-place]')!.textContent = `${r.place.town} · ${r.place.discom}${r.place.special ? L(' · special-category rate', ' · ప్రత్యేక కేటగిరీ రేటు') : ''}`;
+      o('kw').textContent = `${r.kw} kW`;
+      o('panels').textContent = String(r.panels);
+      o('sub').textContent = inr(r.subsidy.total);
+      o('save').textContent = inr(r.saving);
+      bill.style.setProperty('--p', `${((+bill.value - 500) / 14500) * 100}%`);
+    };
+    bill.addEventListener('input', render);
+    pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); render(); });
+    render();
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .hook { width: min(100%, 440px); padding: clamp(16px, 4vw, 22px); display: grid; gap: 10px; color: var(--ink); }
+  .q { font: 650 .74rem var(--f-sans); font-stretch: 78%; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .bill { font: 600 clamp(2.1rem, 1.7rem + 2vw, 3rem)/1 var(--f-display); letter-spacing: -.045em; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .pin .input { width: 8.5ch; min-height: 38px; padding: .3em .6em; }
+  .place { color: var(--ink-3); }
+  .out { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; border-top: 1px solid var(--rule); margin-top: 4px; }
+  .out div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--rule-2); font-size: .9rem; }
+  .out dt { color: var(--ink-3); }
+  .out dd { font: 600 .95rem var(--f-display); letter-spacing: -.02em; }
+  .good { color: var(--good); }
+  .go { justify-content: center; margin-top: 6px; }
+  .fine { color: var(--ink-3); font-size: .76rem; }
+  @media (max-width: 420px) { .out { grid-template-columns: 1fr; } }
+</style>

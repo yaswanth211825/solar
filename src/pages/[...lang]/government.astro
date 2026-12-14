@@ -1,0 +1,67 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import Photo from '../../components/Photo.astro';
+import { company } from '../../data/company';
+import { streetLightPhotos as sl } from '../../data/projects';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+---
+<Base title={L('Public lighting & institutions', 'వీధి దీపాలు & సంస్థలు')} description={L('Off-grid solar street lighting, institutional rooftops and agricultural pumping for municipalities and public bodies. Company credentials for tenders.', 'మున్సిపాలిటీలు, ప్రభుత్వ సంస్థలకు ఆఫ్-గ్రిడ్ సోలార్ వీధి దీపాలు, సంస్థాగత రూఫ్‌టాప్‌లు, వ్యవసాయ పంపులు. టెండర్ల కోసం కంపెనీ వివరాలు.')}>
+  <PageIntro kicker={L('Public lighting · institutions · tenders', 'వీధి దీపాలు · సంస్థలు · టెండర్లు')} title={L('Lights that come on <em>without a switchboard.</em>', 'స్విచ్‌బోర్డ్ లేకుండానే <em>వెలిగే దీపాలు.</em>')} lead={L('Off-grid street lights with lithium storage for village roads and highways, plus rooftops for schools, health centres and offices.', 'గ్రామ రోడ్లు, హైవేలకు లిథియం బ్యాటరీతో ఆఫ్-గ్రిడ్ వీధి దీపాలు; పాఠశాలలు, ఆరోగ్య కేంద్రాలు, కార్యాలయాలకు రూఫ్‌టాప్‌లు.')} />
+
+  <section class="band">
+    <div class="wrap grid-2">
+      <div class="pair" data-reveal>
+        <Photo src={sl[0].src} w={sl[0].w} h={sl[0].h} alt={L(sl[0].alt, sl[0].altTe)} place={L('Installation day', 'ఏర్పాటు రోజు')} ratio="327 / 507" />
+        <Photo src={sl[1].src} w={sl[1].w} h={sl[1].h} alt={L(sl[1].alt, sl[1].altTe)} place={L('Commissioned', 'పని ప్రారంభం')} ratio="258 / 395" credit={false} />
+      </div>
+      <div>
+        <SectionHead stamp={L('What we build for public bodies', 'ప్రభుత్వ సంస్థలకు మేము చేసేవి')} title={L('Four kinds of work.', 'నాలుగు రకాల పనులు.')} />
+        <dl class="kv">
+          <div><dt>{L('Off-grid street lighting', 'ఆఫ్-గ్రిడ్ వీధి దీపాలు')}</dt><dd>{L('Telangana · Assam', 'తెలంగాణ · అస్సాం')}</dd></div>
+          <div><dt>{L('Solar water pumping', 'సోలార్ నీటి పంపులు')}</dt><dd>{L('via TGREDCO / NREDCAP', 'TGREDCO / NREDCAP ద్వారా')}</dd></div>
+          <div><dt>{L('Institutional rooftops', 'సంస్థాగత రూఫ్‌టాప్‌లు')}</dt><dd>{L('Schools · PHCs · offices', 'పాఠశాలలు · PHCలు · కార్యాలయాలు')}</dd></div>
+          <div><dt>{L('Ground-mounted EPC', 'గ్రౌండ్-మౌంటెడ్ EPC')}</dt><dd>{L('Assam', 'అస్సాం')}</dd></div>
+        </dl>
+        <p class="small muted note">{L('Every pole is sized for the real night length on site: the lights you see in the footer switch on at today’s Hyderabad sunset.', 'ప్రతి స్తంభం ఆ ప్రాంతపు నిజమైన రాత్రి నిడివికి తగ్గట్టు లెక్కిస్తాం: కింద ఫుటర్‌లోని దీపాలు ఈ రోజు హైదరాబాద్ సూర్యాస్తమయానికి వెలుగుతాయి.')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap grid-2">
+      <div>
+        <SectionHead stamp={L('For tender files', 'టెండర్ ఫైళ్ల కోసం')} title={L('Credentials, without hype.', 'ఆర్భాటం లేని వివరాలు.')} lead={L("What's published is below. Everything else is shared with the tendering authority on request.", 'ప్రచురించినవి కింద ఉన్నాయి. మిగతావి టెండర్ అధికారులు అడిగితే పంపుతాం.')} />
+        <dl class="kv">
+          <div><dt>{L('Legal name', 'చట్టపరమైన పేరు')}</dt><dd>{company.legalName}</dd></div>
+          <div><dt>CIN</dt><dd>{company.cin}</dd></div>
+          <div><dt>TAN</dt><dd>{company.tan}</dd></div>
+          <div><dt>{L('Incorporated', 'నమోదు')}</dt><dd>{company.incorporated}</dd></div>
+          <div><dt>{L('Group', 'గ్రూప్')}</dt><dd>{company.group}</dd></div>
+          <div><dt>{L('Registered office', 'నమోదిత కార్యాలయం')}</dt><dd class="addr">{company.hq.address}</dd></div>
+        </dl>
+      </div>
+      <div>
+        <SectionHead stamp={L('On request', 'అభ్యర్థనపై')} title={L('Documents we send to the authority.', 'అధికారులకు మేము పంపే పత్రాలు.')} />
+        <ul class="docs">
+          <li>{L('Certificate of incorporation and PAN / TAN', 'ఇన్‌కార్పొరేషన్ సర్టిఫికెట్, PAN / TAN')}</li>
+          <li>{L('GST registration and OEM authorisation', 'GST నమోదు, OEM అధికార పత్రం')}</li>
+          <li>{L('Work-completion certificates and commissioning reports', 'పని పూర్తి సర్టిఫికెట్లు, కమిషనింగ్ రిపోర్టులు')}</li>
+          <li>{L("Group financial statements, shown separately from the company's own", 'గ్రూప్ ఆర్థిక నివేదికలు — కంపెనీ సొంత నివేదికలకు విడిగా')}</li>
+        </ul>
+        <p><a class="btn btn--solid" href={`mailto:${company.email}?subject=Tender%20enquiry`}>{L('Email the tender desk', 'టెండర్ డెస్క్‌కు ఇమెయిల్')}</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .pair { display: grid; grid-template-columns: 1.27fr 1fr; gap: 14px; align-items: end; }
+  .note { margin-top: 16px; }
+  .addr { max-width: 26ch; }
+  .docs { list-style: none; padding: 0; margin-bottom: 24px; border-top: 1px solid var(--rule-2); }
+  .docs li { padding: 14px 0 14px 28px; border-bottom: 1px dashed var(--rule-2); position: relative; }
+  .docs li::before { content: ''; position: absolute; left: 4px; top: 21px; width: 10px; height: 10px; border: 1.5px solid var(--sun); transform: rotate(45deg); }
+</style>

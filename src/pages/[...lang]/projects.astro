@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import ProjectMap from '../../components/ProjectMap.astro';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+---
+<Base title={L('Projects', 'ప్రాజెక్టులు')} description={L('Varna Solar project references across Telangana, Andhra Pradesh and Assam: rooftops, solar pumps, commercial plants and street lighting, on a real map with site photos.', 'తెలంగాణ, ఆంధ్రప్రదేశ్, అస్సాంలో వర్ణ సోలార్ ప్రాజెక్టులు: రూఫ్‌టాప్‌లు, సోలార్ పంపులు, వాణిజ్య ప్లాంట్లు, వీధి దీపాలు — నిజమైన పటం, సైట్ ఫోటోలతో.')}>
+  <PageIntro kicker={L('Projects · TG · AP · Assam', 'ప్రాజెక్టులు · తెలంగాణ · ఆంధ్రప్రదేశ్ · అస్సాం')} title={L('Named places, <em>not stock photos.</em>', 'పేరున్న ఊళ్లు, <em>స్టాక్ ఫోటోలు కాదు.</em>')} lead={L("Every pin is a real town where we've worked, connected back to our Hyderabad office. Tap one to see what was built — with our own site photos where we have them.", 'ప్రతి పిన్ మేము పని చేసిన నిజమైన ఊరు, మా హైదరాబాద్ కార్యాలయంతో అనుసంధానం. ఏది నొక్కినా అక్కడ ఏం నిర్మించామో చూడండి — ఉన్న చోట మా సొంత సైట్ ఫోటోలతో.')} />
+  <section class="band">
+    <div class="wrap"><ProjectMap /></div>
+  </section>
+</Base>

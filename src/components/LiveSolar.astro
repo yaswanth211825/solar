@@ -1,0 +1,173 @@
+---
+/**
+ * What the live sky means, in numbers: real weather over Hyderabad and what a typical
+ * 3 kW roof is producing this minute. "Watch today" replays today's real day in 10 seconds;
+ * the sky behind the page, the clouds and these numbers all follow it.
+ */
+import { langOf, tr } from '../i18n';
+const L = tr(langOf(Astro.url.pathname));
+---
+<section class="live card" data-live aria-labelledby="live-h">
+  <header class="row top">
+    <span class="pill"><i aria-hidden="true"></i><span data-l="state">{L('Live', 'ప్రత్యక్షం')}</span></span>
+    <span class="meta" data-l="meta">Hyderabad · --:-- IST</span>
+  </header>
+
+  <p id="live-h" class="q">{L('Right now, a 3 kW roof in Hyderabad is making', 'ఈ క్షణం హైదరాబాద్‌లో 3 kW పైకప్పు ఉత్పత్తి చేస్తున్నది')}</p>
+  <p class="big"><span data-l="kw">0.00</span><small>kW</small></p>
+  <p class="why" data-l="why">—</p>
+
+  <figure class="spark" aria-hidden="true">
+    <svg viewBox="0 0 300 70" preserveAspectRatio="none">
+      <path class="clear" data-l="clear" d="" />
+      <path class="area" data-l="area" d="" />
+      <line class="now" data-l="now" x1="0" x2="0" y1="2" y2="66" />
+    </svg>
+    <div class="axis"><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span></div>
+  </figure>
+
+  <dl class="stats">
+    <div><dt>{L('Made so far today', 'ఈ రోజు ఇప్పటి వరకు')}</dt><dd><span data-l="sofar">–</span> {L('units', 'యూనిట్లు')}</dd></div>
+    <div><dt>{L('Expected today', 'ఈ రోజు అంచనా')}</dt><dd><span data-l="total">–</span> {L('units', 'యూనిట్లు')}</dd></div>
+  </dl>
+
+  <div class="row actions">
+    <button type="button" class="play" data-l="play" aria-pressed="false">▶ {L('Watch today in 10 seconds', 'ఈ రోజును 10 సెకన్లలో చూడండి')}</button>
+  </div>
+  <p class="note" data-l="note">{L('The sky behind this page is the real sky over Hyderabad: the sun from the clock, the clouds from live weather.', 'ఈ పేజీ వెనుక ఉన్నది హైదరాబాద్ నిజమైన ఆకాశం: సూర్యుడు గడియారం ప్రకారం, మేఘాలు ప్రత్యక్ష వాతావరణం ప్రకారం.')}</p>
+</section>
+
+<script>
+  import type { DayTick } from '../scripts/day-engine';
+  import { istNow, riseSet } from '../lib/solar';
+  import { weatherNow, describe } from '../lib/weather';
+  import { ghiAt, kwFromGhi, unitsToday, clearSkyGhi } from '../lib/pv';
+  import { sunAt } from '../lib/solar';
+  import { fmtHour } from '../data/day';
+  import { trClient, clientLang } from '../i18n';
+
+  const KWP = 3;
+  let playing = 0;
+  let shownKw = 0;
+  function bind() {
+    const el = document.querySelector<HTMLElement>('[data-live]');
+    if (!el || el.dataset.bound) return;
+    el.dataset.bound = '1';
+    const L = trClient();
+    const te = clientLang() === 'te';
+    const q = (k: string) => el.querySelector<HTMLElement>(`[data-l="${k}"]`)!;
+    const X = (h: number) => ((h - 5.5) / 13.5) * 300;
+
+    const drawCurve = () => {
+      const { dateStr } = istNow();
+      const wx = weatherNow();
+      const { rise, set } = riseSet(dateStr);
+      const peak = clearSkyGhi(sunAt((rise + set) / 2, dateStr).alt) || 1;
+      let a = '', c = '';
+      for (let h = rise; h <= set; h += 0.1) {
+        const x = X(h).toFixed(1);
+        a += `L${x},${(66 - (ghiAt(h, dateStr, wx).ghi / peak) * 60).toFixed(1)}`;
+        c += `${c ? 'L' : 'M'}${x},${(66 - (clearSkyGhi(sunAt(h, dateStr).alt) / peak) * 60).toFixed(1)}`;
+      }
+      q('area').setAttribute('d', `M${X(rise).toFixed(1)},66${a}L${X(set).toFixed(1)},66Z`);
+      q('clear').setAttribute('d', c);
+      q('total').textContent = unitsToday(KWP, dateStr, wx).toFixed(1);
+    };
+
+    const update = (hour: number, live: boolean) => {
+      const { dateStr } = istNow();
+      const wx = weatherNow();
+      const { alt } = sunAt(hour, dateStr);
+      const { rise, set } = riseSet(dateStr);
+      const { ghi } = ghiAt(hour, dateStr, wx);
+      const kw = kwFromGhi(KWP, ghi);
+      shownKw += (kw - shownKw) * (live ? 0.25 : 0.6);
+      q('kw').textContent = shownKw.toFixed(2);
+      q('now').setAttribute('x1', X(hour).toFixed(1));
+      q('now').setAttribute('x2', X(hour).toFixed(1));
+      q('sofar').textContent = unitsToday(KWP, dateStr, wx, hour).toFixed(1);
+      const cloud = wx ? Math.round(wx.cloud) : null;
+      const sky = wx ? `${describe(wx.code, wx.cloud, te)} · ${cloud}% ${L('cloud', 'మేఘాలు')} · ${Math.round(wx.temp)}°C` : L('weather loading…', 'వాతావరణం లోడ్ అవుతోంది…');
+      q('meta').textContent = `${L('Hyderabad', 'హైదరాబాద్')} · ${fmtHour(hour)} IST · ${live ? sky : L('replaying today', 'ఈ రోజు రీప్లే')}`;
+      if (alt <= 0) {
+        const next = hour < rise ? rise - hour : 24 - hour + rise;
+        const hh = Math.floor(next), mm = Math.round((next - hh) * 60);
+        q('why').textContent = hour > set || hour < rise
+          ? L(`Panels resting. Sunrise in ${hh} h ${mm} m (${fmtHour(rise)}).`, `ప్యానెళ్లు విశ్రాంతిలో. ${hh} గం ${mm} ని.లో సూర్యోదయం (${fmtHour(rise)}).`)
+          : L('Sun at the horizon.', 'సూర్యుడు దిగంతంలో.');
+      } else {
+        q('why').textContent = L(
+          `Sun ${alt.toFixed(0)}° up · ${Math.round(ghi)} W/m² reaching the roof${wx ? '' : ' (clear-sky estimate)'}`,
+          `సూర్యుడు ${alt.toFixed(0)}° ఎత్తులో · పైకప్పుకు ${Math.round(ghi)} W/m² ఎండ${wx ? '' : ' (అంచనా)'}`,
+        );
+      }
+    };
+
+    addEventListener('day:tick', (e) => {
+      if (!el.isConnected) return;
+      const { hour, live } = (e as CustomEvent<DayTick>).detail;
+      update(hour, live && !playing);
+    });
+    addEventListener('weather', () => { if (el.isConnected) drawCurve(); });
+    drawCurve();
+    update(istNow().hour, true);
+
+    const day = (window as any).__day;
+    const btn = q('play');
+    const label = btn.textContent!;
+    const stop = () => {
+      cancelAnimationFrame(playing); playing = 0; day?.scrub(null);
+      q('state').textContent = L('Live', 'ప్రత్యక్షం');
+      btn.textContent = label; btn.setAttribute('aria-pressed', 'false');
+      el.classList.remove('is-playing');
+    };
+    btn.addEventListener('click', () => {
+      if (playing) return stop();
+      const { rise, set } = riseSet(istNow().dateStr);
+      const from = rise - 0.7, to = set + 1, dur = 10000, t0 = performance.now();
+      q('state').textContent = L('Replay', 'రీప్లే');
+      btn.textContent = `■ ${L('Back to live', 'ప్రత్యక్షానికి')}`; btn.setAttribute('aria-pressed', 'true');
+      el.classList.add('is-playing');
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / dur);
+        day?.scrub(from + (to - from) * k);
+        if (k < 1) playing = requestAnimationFrame(step);
+        else setTimeout(stop, 1200);
+      };
+      playing = requestAnimationFrame(step);
+    });
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => { if (playing) { cancelAnimationFrame(playing); playing = 0; (window as any).__day?.scrub(null); } });
+</script>
+
+<style>
+  .live { width: min(100%, 420px); padding: clamp(16px, 4vw, 22px); display: grid; gap: 10px; color: #f3eee4; background: rgba(12, 15, 24, .42); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  :global([data-sky='light']) .live { color: #12151d; background: rgba(255,255,255,.55); border-color: rgba(255,255,255,.7); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font: 700 .7rem var(--f-sans); letter-spacing: .12em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(255, 90, 60, .16); color: #ff8a6a; }
+  :global([data-sky='light']) .pill { color: #c2361a; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #ff5a3c; animation: beat 1.8s infinite; }
+  .is-playing .pill { background: rgba(253,181,21,.18); color: var(--sun-2); }
+  .is-playing .pill i { background: var(--sun-2); }
+  @keyframes beat { 0% { box-shadow: 0 0 0 0 rgba(255,90,60,.6); } 70% { box-shadow: 0 0 0 7px rgba(255,90,60,0); } }
+  .meta { font-size: .78rem; opacity: .8; font-variant-numeric: tabular-nums; }
+  .q { font-size: .9rem; opacity: .85; margin-top: 4px; }
+  .big { font: 600 clamp(2.6rem, 2rem + 3vw, 3.8rem)/1 var(--f-display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 8px; }
+  .big small { font-size: .38em; letter-spacing: 0; opacity: .7; }
+  .why { font-size: .84rem; opacity: .85; min-height: 1.4em; }
+  .spark { margin: 4px 0 0; }
+  .spark svg { width: 100%; height: 64px; display: block; overflow: visible; }
+  .clear { fill: none; stroke: currentColor; stroke-opacity: .35; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .area { fill: rgba(253, 181, 21, .45); stroke: #fdb515; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .now { stroke: #ff6a3d; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .axis { display: flex; justify-content: space-between; font-size: .66rem; opacity: .55; padding: 2px 6% 0 4%; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 10px; }
+  :global([data-sky='light']) .stats { border-color: rgba(0,0,0,.1); }
+  .stats dt { font-size: .72rem; opacity: .7; }
+  .stats dd { font: 600 1.1rem var(--f-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .play { justify-self: start; background: none; border: 1px solid currentColor; color: inherit; border-radius: 999px; padding: 8px 14px; cursor: pointer; font: 600 .82rem var(--f-sans); }
+  :lang(te) .play { font-family: var(--f-te); }
+  .play:hover { background: rgba(255,255,255,.12); }
+  .note { font-size: .74rem; opacity: .7; line-height: 1.45; }
+</style>

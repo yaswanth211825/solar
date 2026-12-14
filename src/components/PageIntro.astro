@@ -1,0 +1,48 @@
+---
+/**
+ * The top of every page: the only place text sits directly on the live sky.
+ * Kept short (kicker, title, one line) so the sky never competes with details.
+ */
+interface Props { kicker: string; title: string; lead?: string; tall?: boolean; }
+const { kicker, title, lead, tall = false } = Astro.props;
+---
+<section class:list={['intro', { tall }]}>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="wrap inner">
+    <p class="stamp kicker"><span class="dot" aria-hidden="true"></span>{kicker}</p>
+    <h1 set:html={title} />
+    {lead && <p class="lead">{lead}</p>}
+    <slot />
+  </div>
+  <slot name="art" />
+</section>
+
+<style>
+  .intro { position: relative; z-index: 1; min-height: min(72vh, 680px); display: flex; align-items: flex-end; padding-top: calc(var(--header-h) + 48px); padding-bottom: clamp(48px, 7vw, 88px); color: var(--sky-ink, #f6f1e7); }
+  .intro.tall { min-height: 100svh; }
+  :global([data-sky='light']) .intro { --sky-ink: #10131b; }
+  :global([data-sky='dark']) .intro { --sky-ink: #f6f1e7; }
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 35%, rgba(8, 10, 16, 0.28)); transition: opacity .8s; }
+  :global([data-sky='light']) .scrim { opacity: 0; }
+  .inner { position: relative; display: grid; gap: 18px; }
+  .kicker { color: inherit; opacity: .8; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sun-2); box-shadow: 0 0 0 4px rgba(253, 181, 21, .25); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(253, 181, 21, 0); } }
+  h1 { font-size: var(--t-hero); max-width: 17ch; color: inherit; font-weight: 500; }
+  @media (max-width: 600px) { .intro { min-height: 64svh; padding-top: calc(var(--header-h) + 32px); } }
+  /* The one accent: the word catches the real sun. The glint sits where the sun is
+     (left in the morning, right in the evening) and turns silver at night. */
+  h1 :global(em) {
+    --em-a: var(--sun-2); --em-hi: #fff3cf;
+    background: linear-gradient(100deg, var(--em-a) 0 38%, var(--em-hi) 50%, var(--em-a) 62% 100%);
+    background-size: 300% 100%;
+    background-position: calc(67% - var(--sun-k, .5) * 34%) 0;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    transition: background-position 2.4s var(--ease-out);
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  :global([data-sky='light']) h1 :global(em) { --em-a: #b4470a; --em-hi: #f7a440; }
+  :global([data-theme='dark']) h1 :global(em) { --em-a: #f0b452; --em-hi: #f4f6ff; }
+  @media (forced-colors: active) { h1 :global(em) { color: CanvasText; background: none; } }
+  .lead { color: inherit; opacity: .86; }
+</style>

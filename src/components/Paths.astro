@@ -1,0 +1,133 @@
+---
+/**
+ * "One array, five jobs." Five audience routes as big editorial rows, plus one drawing where
+ * the same panel array moves between contexts. It cycles on its own and follows hover/focus.
+ * On phones the drawing sits above the list in its own space — never over the rows.
+ */
+import { langOf, href, tr } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const paths = [
+  { id: 'home', href: '/homes', label: L('My home', 'నా ఇల్లు'), line: L('PM Surya Ghar subsidy paid to you, net metering handled.', 'PM సూర్య ఘర్ సబ్సిడీ నేరుగా మీకే. నెట్ మీటరింగ్ పని మాది.'), meta: L('1–10 kW · rooftop', '1–10 kW · పైకప్పు'), cap: L('Rooftop · RCC terrace · net meter', 'పైకప్పు · RCC టెర్రస్ · నెట్ మీటర్') },
+  { id: 'society', href: '/societies', label: L('Our housing society', 'మా హౌసింగ్ సొసైటీ'), line: L('Lifts, pumps and corridor lights on the common meter.', 'కామన్ మీటర్‌పై లిఫ్టులు, పంపులు, కారిడార్ దీపాలు.'), meta: L('Up to 500 kW · RWA', '500 kW వరకు · RWA'), cap: L('Common area · lifts, pumps, corridor lights', 'కామన్ ఏరియా · లిఫ్టులు, పంపులు, దీపాలు') },
+  { id: 'business', href: '/business', label: L('My business or factory', 'నా వ్యాపారం / ఫ్యాక్టరీ'), line: L('Daytime tariff offset and 40% accelerated depreciation.', 'పగటి టారిఫ్ ఆదా, 40% వేగవంతమైన తరుగుదల.'), meta: L('10 kW – multi-MW', '10 kW – అనేక MW'), cap: L('Factory shed · daytime load offset', 'ఫ్యాక్టరీ షెడ్ · పగటి లోడ్ ఆదా') },
+  { id: 'farm', href: '/farm', label: L('My farm', 'నా పొలం'), line: L('Solar pumps under PM-KUSUM, explained in Telugu.', 'PM-KUSUM కింద సోలార్ పంపులు, తెలుగులో వివరంగా.'), meta: L('3–10 HP · borewell', '3–10 HP · బోరు'), cap: L('Borewell pump · DC drive · PM-KUSUM', 'బోరు పంపు · DC డ్రైవ్ · PM-KUSUM') },
+  { id: 'public', href: '/government', label: L('Public lighting & institutions', 'వీధి దీపాలు & సంస్థలు'), line: L('Off-grid street lights, schools, PHCs and offices.', 'ఆఫ్-గ్రిడ్ వీధి దీపాలు, పాఠశాలలు, ఆరోగ్య కేంద్రాలు, కార్యాలయాలు.'), meta: L('Tenders · municipal', 'టెండర్లు · మున్సిపల్'), cap: L('Off-grid pole · lithium battery · dusk to dawn', 'ఆఫ్-గ్రిడ్ స్తంభం · లిథియం బ్యాటరీ · సాయంత్రం నుంచి ఉదయం వరకు') },
+];
+---
+<div class="paths" data-paths>
+  <div class="stage card" aria-hidden="true">
+    <svg viewBox="0 0 400 300" class="art" data-art="home">
+      <g class="ground"><line x1="10" y1="262" x2="390" y2="262" /></g>
+      <g class="ctx home"><path d="M90 262V170h220v92" /><path d="M80 170h240" /><rect x="120" y="200" width="40" height="30" /><rect x="190" y="210" width="34" height="52" /><rect x="252" y="200" width="40" height="30" /><rect x="262" y="140" width="34" height="30" class="tank" /></g>
+      <g class="ctx society"><path d="M60 262V110h120v152M220 262V90h120v172" /><path d="M80 130h80M80 160h80M80 190h80M80 220h80M240 110h80M240 140h80M240 170h80M240 200h80M240 230h80" class="win" /></g>
+      <g class="ctx business"><path d="M40 262V160l60-30v30l60-30v30l60-30v30l60-30v130z" /><path d="M330 262V120h20v142" /><rect x="70" y="210" width="60" height="52" /></g>
+      <g class="ctx farm"><path d="M20 262c60-8 120-8 180 0s120 8 180 0" class="field" /><path d="M250 262V214h40v48M270 214v-26h40" /><path d="M310 188c10 10 14 30 6 52" class="water" /><path d="M60 262v-40M90 262v-34M120 262v-42" class="crop" /></g>
+      <g class="ctx public"><path d="M120 262V120h40" /><path d="M280 262V120h-40" /><rect x="150" y="116" width="22" height="7" class="lamp" /><rect x="228" y="116" width="22" height="7" class="lamp" /><path d="M40 262h320" /></g>
+      <g class="array">
+        <polygon points="0,0 120,0 104,34 -16,34" class="pv" />
+        <path d="M30 0l-4 34M60 0l-4 34M90 0l-4 34M-8 17h120" class="cells" />
+        <rect x="18" y="-6" width="84" height="2" class="glint" />
+      </g>
+    </svg>
+    <div class="capbar">
+      <p class="cap" data-cap>{paths[0].cap}</p>
+      <div class="pips">{paths.map((p, i) => <span data-pip={p.id} class:list={{ on: i === 0 }}></span>)}</div>
+    </div>
+  </div>
+
+  <ol class="rows">
+    {paths.map((p, i) => (
+      <li data-reveal style={`--i:${i}`}>
+        <a href={href(lang, p.href)} data-path={p.id} data-cap-text={p.cap} class:list={{ on: i === 0 }}>
+          <span class="n mono">0{i + 1}</span>
+          <span class="ttl">{p.label}</span>
+          <span class="line">{p.line}</span>
+          <span class="meta mono">{p.meta}</span>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<script>
+  let timer = 0;
+  function bind() {
+    clearInterval(timer);
+    const root = document.querySelector<HTMLElement>('[data-paths]');
+    if (!root) return;
+    const art = root.querySelector<SVGSVGElement>('.art')!;
+    const cap = root.querySelector('[data-cap]')!;
+    const rows = [...root.querySelectorAll<HTMLAnchorElement>('[data-path]')];
+    let i = 0, paused = false;
+    const set = (id: string) => {
+      art.dataset.art = id;
+      const a = rows.find((r) => r.dataset.path === id)!;
+      cap.textContent = a.dataset.capText!;
+      rows.forEach((r) => r.classList.toggle('on', r === a));
+      root.querySelectorAll<HTMLElement>('[data-pip]').forEach((p) => p.classList.toggle('on', p.dataset.pip === id));
+      i = rows.indexOf(a);
+    };
+    rows.forEach((a) => {
+      a.addEventListener('pointerenter', () => { paused = true; set(a.dataset.path!); });
+      a.addEventListener('pointerleave', () => { paused = false; });
+      a.addEventListener('focus', () => { paused = true; set(a.dataset.path!); });
+      a.addEventListener('blur', () => { paused = false; });
+    });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let visible = false;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(root);
+    timer = window.setInterval(() => { if (!paused && visible && !document.hidden) set(rows[(i + 1) % rows.length].dataset.path!); }, 2600);
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => clearInterval(timer));
+</script>
+
+<style>
+  .paths { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-areas: 'rows stage'; gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .rows { grid-area: rows; list-style: none; padding: 0; border-top: 1.5px solid var(--ink); }
+  .stage { grid-area: stage; position: sticky; top: calc(var(--header-h) + 24px); padding: 16px; }
+  .rows a { display: grid; grid-template-columns: 44px 1fr auto; grid-template-areas: 'n ttl arr' 'n line arr' 'n meta arr'; gap: 2px 14px; padding: 22px 4px; border-bottom: 1px solid var(--rule); text-decoration: none; position: relative; }
+  .rows a::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--sun); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-out); }
+  .rows a.on::after, .rows a:focus-visible::after { transform: scaleX(1); }
+  .n { grid-area: n; color: var(--ink-3); font-size: .78rem; padding-top: .55em; transition: color .3s; }
+  .rows a.on .n { color: var(--sun); }
+  .ttl { grid-area: ttl; font: 500 clamp(1.1rem, 0.9rem + 1vw, 1.7rem)/1.15 var(--f-display); letter-spacing: -.03em; transition: transform .5s var(--ease-out); }
+  .rows a.on .ttl { transform: translateX(6px); }
+  .line { grid-area: line; color: var(--ink-2); }
+  .meta { grid-area: meta; font-size: .74rem; color: var(--ink-3); margin-top: 4px; }
+  .arr { grid-area: arr; width: 26px; align-self: center; transition: transform .4s var(--ease-out), color .3s; }
+  .rows a.on .arr { transform: translateX(4px); color: var(--sun); }
+  .art { width: 100%; height: auto; stroke: var(--ink); stroke-width: 1.4; fill: none; stroke-linejoin: round; display: block; }
+  .ground line { stroke: var(--rule-2); }
+  .ctx { opacity: 0; transition: opacity .5s var(--ease-out); }
+  .ctx .tank, .ctx .lamp { fill: var(--elevated); }
+  .ctx .water { stroke: var(--blue); stroke-dasharray: 4 6; animation: flow 1s linear infinite; }
+  .ctx .field, .ctx .crop { stroke: var(--leaf); }
+  .ctx .win { stroke: var(--rule-2); }
+  @keyframes flow { to { stroke-dashoffset: -20; } }
+  [data-art='home'] .home, [data-art='society'] .society, [data-art='business'] .business, [data-art='farm'] .farm, [data-art='public'] .public { opacity: 1; }
+  :global(.lights-on) [data-art='public'] .lamp { fill: #ffd894; filter: drop-shadow(0 0 6px #ffbe5a); }
+  .array { transition: transform .9s var(--ease-io); transform: translate(140px, 132px); }
+  [data-art='society'] .array { transform: translate(230px, 52px) scale(.8); }
+  [data-art='business'] .array { transform: translate(120px, 116px) scale(1.3); }
+  [data-art='farm'] .array { transform: translate(110px, 150px) rotate(-8deg); }
+  [data-art='public'] .array { transform: translate(110px, 90px) scale(.55) rotate(-12deg); }
+  .pv { fill: var(--navy); stroke: #3f63b8; }
+  .cells { stroke: rgba(160, 190, 255, .45); stroke-width: 1; }
+  .glint { fill: #fff3d6; stroke: none; opacity: 0; animation: glint 4s var(--ease-io) infinite; }
+  @keyframes glint { 0%, 70% { opacity: 0; transform: translateY(0); } 80% { opacity: .9; } 100% { opacity: 0; transform: translateY(40px); } }
+  .capbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 4px 0; }
+  .cap { font-size: .78rem; color: var(--ink-3); }
+  .pips { display: flex; gap: 5px; flex: none; }
+  .pips span { width: 6px; height: 6px; border-radius: 50%; background: var(--rule-2); transition: background-color .3s, transform .3s; }
+  .pips span.on { background: var(--sun); transform: scale(1.3); }
+  :lang(te) .ttl { font-family: var(--f-te); letter-spacing: 0; font-weight: 600; }
+  @media (max-width: 860px) {
+    .paths { grid-template-columns: 1fr; grid-template-areas: 'stage' 'rows'; gap: 18px; }
+    .stage { position: static; padding: 10px; }
+    .art { max-height: 200px; margin-inline: auto; }
+    .rows a { grid-template-columns: 30px 1fr 22px; padding: 18px 2px; }
+  }
+</style>

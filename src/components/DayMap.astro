@@ -1,0 +1,110 @@
+---
+/**
+ * The menu, drawn as today's solar day over Hyderabad.
+ * Curve: the real sun path today. Shaded area: what 1 kW of panels is making today (live weather).
+ * "Now" marks the real time. Each page sits at the hour it is about; hovering one previews that
+ * hour's sky behind the menu, and a caption says so.
+ */
+import { day, fmtHour } from '../data/day';
+import { company } from '../data/company';
+import { langOf, href, tr } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<div id="daymap" class="daymap" data-daymap transition:persist={`daymap-${lang}`} hidden role="dialog" aria-modal="true" aria-labelledby="daymap-title">
+  <div class="inner wrap">
+    <div class="top">
+      <div class="title">
+        <h2 id="daymap-title">{L('Hyderabad’s solar day, today', 'హైదరాబాద్‌లో ఈ రోజు సూర్యుడి ప్రయాణం')}</h2>
+        <p class="sub">{L('Each page sits at the hour it is about. The curve is today’s real sun; the shading is what 1 kW of panels is making, from live weather.', 'ప్రతి పేజీ దాని విషయం జరిగే సమయంలో ఉంటుంది. వంపు — ఈ రోజు నిజమైన సూర్య మార్గం; రంగు భాగం — ప్రత్యక్ష వాతావరణం ప్రకారం 1 kW ప్యానెళ్లు ఉత్పత్తి చేస్తున్న కరెంటు.')}</p>
+      </div>
+      <button class="close" type="button" data-daymap-close>{L('Close', 'మూసివేయండి')} <span aria-hidden="true">✕</span></button>
+    </div>
+
+    <figure class="chart" aria-hidden="true">
+      <svg viewBox="0 0 1000 260" preserveAspectRatio="none" class="arc" data-dm-svg>
+        <defs>
+          <linearGradient id="dm-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fdb515" stop-opacity=".55" />
+            <stop offset="1" stop-color="#f2650f" stop-opacity=".05" />
+          </linearGradient>
+        </defs>
+        <line x1="0" x2="1000" y1="230" y2="230" class="horizon" />
+        <g class="ticks" data-dm-ticks></g>
+        <path class="area" data-dm-area d="" />
+        <path class="path" data-dm-arc d="" />
+        <g data-dm-now class="now"><line y1="18" y2="230" /><circle r="10" class="sun" /></g>
+        <g data-dm-dots></g>
+      </svg>
+      <p class="caption" data-dm-caption aria-live="polite"></p>
+    </figure>
+
+    <ol class="stops">
+      {day.map((d, i) => (
+        <li style={`--i:${i}`}>
+          <a href={href(lang, d.href)} data-stop={d.hour} data-label={L(d.label, d.te)}>
+            <span class="t mono">{fmtHour(d.hour)}</span>
+            <span class="l">{L(d.label, d.te)}</span>
+            <span class="k">{L(d.moment, d.momentTe)}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <div class="foot">
+      <a class="btn btn--solid" href={href(lang, '/contact')}>{L('Book a free site survey', 'ఉచిత సైట్ సర్వే బుక్ చేయండి')}</a>
+      <a class="link mono" href={`tel:${company.phone.tel}`}>{company.phone.display}</a>
+      <a class="link" href={href(lang, '/')}>{L('Home', 'హోమ్')}</a>
+      <p class="legend small"><span class="sw sw-arc"></span>{L('Sun path today', 'ఈ రోజు సూర్య మార్గం')} <span class="sw sw-area"></span>{L('1 kW output today', 'ఈ రోజు 1 kW ఉత్పత్తి')} <span data-dm-src></span></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .daymap { position: fixed; inset: 0; z-index: 60; overflow-y: auto; color: #f1ece2; background: linear-gradient(180deg, rgba(9, 11, 18, 0.2), rgba(9, 11, 18, 0.82) 58%); }
+  .daymap[hidden] { display: none; }
+  .daymap.open .stops li { opacity: 1; transform: none; }
+  .daymap.open .path { stroke-dashoffset: 0; }
+  .daymap.open .area { opacity: 1; }
+  .inner { min-height: 100%; display: flex; flex-direction: column; gap: 20px; padding-block: 24px 36px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+  .title { display: grid; gap: 6px; max-width: 70ch; }
+  h2 { font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem); color: #fbf6ec; }
+  .sub { color: #c9c3b8; font-size: .92rem; }
+  .close { flex: none; background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.3); color: inherit; border-radius: 999px; padding: 10px 16px; cursor: pointer; }
+  .chart { position: relative; }
+  .arc { width: 100%; height: clamp(120px, 22vw, 240px); overflow: visible; display: block; }
+  .horizon { stroke: rgba(255,255,255,.3); vector-effect: non-scaling-stroke; }
+  :global(.daymap .ticks text) { fill: rgba(255,255,255,.55); font: 600 12px var(--f-sans); text-anchor: middle; }
+  :global(.daymap .ticks line) { stroke: rgba(255,255,255,.15); vector-effect: non-scaling-stroke; }
+  .area { fill: url(#dm-area); opacity: 0; transition: opacity 1.2s .3s; }
+  .path { fill: none; stroke: rgba(255, 214, 150, .75); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 2400; stroke-dashoffset: 2400; transition: stroke-dashoffset 1.4s var(--ease-out); }
+  .now line { stroke: #ff6a3d; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .now .sun { fill: #ffd27a; filter: drop-shadow(0 0 10px rgba(255, 196, 110, .9)); }
+  :global(.daymap .dot) { fill: #0c0f16; stroke: rgba(255,255,255,.7); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill .2s; }
+  :global(.daymap .dot.on) { fill: var(--sun-2); stroke: var(--sun-2); }
+  .caption { position: absolute; left: 0; top: 0; font: 600 .78rem var(--f-sans); letter-spacing: .04em; color: #ffd9a8; background: rgba(10,12,18,.55); padding: 6px 10px; border-radius: 999px; backdrop-filter: blur(6px); }
+  .caption:empty { display: none; }
+  .stops { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 18px; }
+  .stops li { opacity: 0; transform: translateY(12px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); transition-delay: calc(var(--i) * 45ms + 150ms); }
+  .stops a { display: grid; gap: 3px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.14); text-decoration: none; }
+  .stops a:hover, .stops a:focus-visible, .stops a[aria-current='page'] { border-top-color: var(--sun-2); }
+  .t { font-size: .75rem; color: var(--sun-2); }
+  .l { font: 500 clamp(1rem, .85rem + .6vw, 1.3rem)/1.2 var(--f-display); letter-spacing: -.03em; }
+  .k { font-size: .82rem; line-height: 1.4; color: #b7b1a6; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: auto; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.14); }
+  .foot .btn { color: #1a0f05; }
+  .legend { margin-left: auto; color: #a9a397; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .sw { display: inline-block; width: 18px; height: 8px; border-radius: 2px; }
+  .sw-arc { border-top: 2px solid rgba(255, 214, 150, .8); height: 0; }
+  .sw-area { background: linear-gradient(#fdb515, rgba(242,101,15,.2)); margin-left: 8px; }
+  :lang(te) .l { font-family: var(--f-te); letter-spacing: 0; font-weight: 600; }
+  @media (max-width: 900px) {
+    .stops { grid-template-columns: 1fr; border-left: 1px dashed rgba(255,210,140,.5); padding-left: 18px; }
+    .stops a { grid-template-columns: 56px 1fr; border-top: 0; padding: 9px 0; position: relative; }
+    .stops a::before { content: ''; position: absolute; left: -23px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: #0c0f16; border: 1px solid rgba(255,255,255,.6); }
+    .stops a:hover::before, .stops a:focus-visible::before, .stops a[aria-current='page']::before { background: var(--sun-2); border-color: var(--sun-2); }
+    .k { grid-column: 2; }
+    .legend { margin-left: 0; }
+  }
+</style>

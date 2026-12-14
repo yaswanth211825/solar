@@ -1,0 +1,113 @@
+---
+/** C&I: tariff offset + 40% WDV accelerated depreciation, shown as a 5-year schedule. */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<div class="biz" data-biz>
+  <form class="card inputs">
+    <label class="field"><span>{L('Plant capacity', 'ప్లాంట్ సామర్థ్యం')}</span><output class="mono o" data-v="kw">50 kW</output><input type="range" name="kw" min="10" max="1000" step="5" value="50" /></label>
+    <label class="field"><span>{L('Daytime grid tariff you pay (₹/unit)', 'మీరు చెల్లించే పగటి టారిఫ్ (₹/యూనిట్)')}</span><input class="input mono" name="tariff" type="number" min="4" max="15" step="0.05" value="9.5" /></label>
+    <label class="field"><span>{L('Effective income-tax rate', 'వాస్తవ ఆదాయపు పన్ను రేటు')}</span>
+      <select class="input" name="tax">
+        <option value="0.2517">{L('25.17% — domestic company (s.115BAA)', '25.17% — దేశీయ కంపెనీ (s.115BAA)')}</option>
+        <option value="0.312">{L('31.2% — firm / LLP', '31.2% — భాగస్వామ్య సంస్థ / LLP')}</option>
+        <option value="0.3494">{L('34.94% — domestic company, older regime', '34.94% — దేశీయ కంపెనీ, పాత విధానం')}</option>
+        <option value="0.1716">{L('17.16% — new manufacturing unit', '17.16% — కొత్త తయారీ యూనిట్')}</option>
+      </select>
+    </label>
+    <fieldset class="field"><legend class="label">{L('Plant in use this financial year', 'ఈ ఆర్థిక సంవత్సరంలో ప్లాంట్ వాడకం')}</legend>
+      <div class="seg" role="group">
+        <button type="button" data-full="1" aria-pressed="true">{L('180 days or more', '180 రోజులు లేదా ఎక్కువ')}</button>
+        <button type="button" data-full="0" aria-pressed="false">{L('Under 180 days', '180 రోజుల కంటే తక్కువ')}</button>
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="results">
+    <div class="card sum">
+      <div><span class="label">{L('Turnkey capital', 'మొత్తం పెట్టుబడి')}</span><b class="mono" data-v="capex">—</b><small class="muted" data-v="perkw">—</small></div>
+      <div><span class="label">{L('Units a year', 'ఏడాదికి యూనిట్లు')}</span><b class="mono" data-v="units">—</b><small class="muted">{L('at 120 units/kW/month', 'kWకు నెలకు 120 యూనిట్లు')}</small></div>
+      <div><span class="label">{L('Bill offset a year', 'ఏడాదికి బిల్లు ఆదా')}</span><b class="mono good" data-v="yearly">—</b><small class="muted">{L('at your daytime tariff', 'మీ పగటి టారిఫ్ ప్రకారం')}</small></div>
+      <div><span class="label">{L('Payback', 'తిరిగి రాబడి')}</span><b class="mono" data-v="payback">—</b><small class="muted">{L('after year-1 tax shield', 'మొదటి ఏడాది పన్ను ఆదా తర్వాత')}</small></div>
+    </div>
+    <div class="card table-card">
+      <p class="stamp">{L('Accelerated depreciation · 40% WDV · deduction, not a refund — confirm with your CA', 'వేగవంతమైన తరుగుదల · 40% WDV · ఇది మినహాయింపు, రీఫండ్ కాదు — మీ CAతో నిర్ధారించుకోండి')}</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>{L('Year', 'సంవత్సరం')}</th><th>{L('Opening WDV', 'ప్రారంభ WDV')}</th><th>{L('Rate', 'రేటు')}</th><th>{L('Depreciation', 'తరుగుదల')}</th><th>{L('Tax shield', 'పన్ను ఆదా')}</th></tr></thead>
+          <tbody data-v="rows"></tbody>
+        </table>
+      </div>
+      <div class="row"><a class="btn btn--solid" href={href(lang, '/contact?intent=business')}>{L('Send us your 12-month bill', '12 నెలల బిల్లులు పంపండి')}</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { sizeBusiness, inr, lakh } from '../lib/calc';
+  import { trClient } from '../i18n';
+  function bind() {
+    const root = document.querySelector<HTMLElement>('[data-biz]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const f = root.querySelector('form')!;
+    root.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+    const g = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+    const v = (k: string) => root.querySelector<HTMLElement>(`[data-v="${k}"]`)!;
+    let full = true;
+    const L = trClient();
+    const render = () => {
+      const kw = +g('kw').value;
+      const r = sizeBusiness({ kw, tariff: +g('tariff').value || 9.5, taxRate: +g('tax').value, fullYear: full });
+      v('kw').textContent = `${kw} kW`;
+      v('capex').textContent = lakh(r.capex);
+      v('perkw').textContent = `${inr(r.perKw.min)}–${inr(r.perKw.max)} ${L('per kW', 'kWకు')}`;
+      v('units').textContent = r.units.toLocaleString('en-IN');
+      v('yearly').textContent = lakh(r.yearly);
+      v('payback').textContent = Number.isFinite(r.payback) ? `${r.payback.toFixed(1)} ${L('yrs', 'ఏళ్లు')}` : '—';
+      v('rows').innerHTML = r.schedule.map((s) => `<tr><td>${s.year}</td><td>${lakh(s.opening)}</td><td>${Math.round(s.rate * 100)}%</td><td>${lakh(s.dep)}</td><td class="good">${lakh(s.shield)}</td></tr>`).join('');
+    };
+    f.addEventListener('input', render);
+    root.querySelectorAll<HTMLButtonElement>('[data-full]').forEach((b) => b.addEventListener('click', () => {
+      full = b.dataset.full === '1';
+      root.querySelectorAll('[data-full]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }));
+    render();
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .biz { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .inputs { padding: 24px; display: grid; gap: 22px; }
+  fieldset { border: 0; padding: 0; }
+  .o { font: 600 1.3rem var(--f-display); letter-spacing: -.03em; }
+  .results { display: grid; gap: 24px; min-width: 0; }
+  .biz > * { min-width: 0; }
+  .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .sum > div { padding: 20px; display: grid; gap: 4px; }
+  .sum > div + div { border-left: 1px solid var(--rule); }
+  .sum b { font: 600 clamp(1.2rem, 1rem + 1vw, 1.5rem) var(--f-display); letter-spacing: -.04em; }
+  .good { color: var(--good); }
+  .table-card { padding: clamp(16px, 4vw, 22px); }
+  .scroll { overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font: .9rem var(--f-sans); font-variant-numeric: tabular-nums; min-width: 520px; }
+  th { text-align: right; font: 650 .72rem var(--f-sans); font-stretch: 78%; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); padding: 8px; border-bottom: 1.5px solid var(--ink); }
+  th:first-child, :global(.biz td:first-child) { text-align: left; }
+  :global(.biz td) { text-align: right; padding: 10px 8px; border-bottom: 1px dashed var(--rule-2); }
+  :global(.biz td.good) { color: var(--good); }
+  .row { margin-top: 18px; }
+  @media (max-width: 560px) {
+    table { min-width: 0; font-size: .84rem; }
+    th:nth-child(3), :global(.biz td:nth-child(3)) { display: none; } /* rate is in the caption */
+    th, :global(.biz td) { padding-inline: 4px; }
+    .sum { grid-template-columns: 1fr 1fr; }
+    .sum > div { padding: 14px 12px; }
+    .sum > div + div { border-top: 0 !important; }
+    .sum > div:nth-child(n+3) { border-top: 1px solid var(--rule) !important; }
+    .sum > div:nth-child(even) { border-left: 1px solid var(--rule) !important; }
+  }
+  @media (max-width: 900px) { .biz { grid-template-columns: 1fr; } .sum > div + div { border-left: 0; border-top: 1px solid var(--rule); } }
+</style>

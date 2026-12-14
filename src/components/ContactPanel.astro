@@ -1,0 +1,144 @@
+---
+/**
+ * Two honest ways to reach us. WhatsApp: you see the exact message before it opens.
+ * Callback: posts to PUBLIC_FORM_ENDPOINT (rate-limited, Turnstile-verified on that server).
+ * With no endpoint configured, it falls back to WhatsApp — nothing is silently dropped.
+ */
+import { company } from '../data/company';
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
+---
+<div class="cp" data-cp data-endpoint={endpoint}>
+  <section class="card wa">
+    <p class="stamp">WhatsApp · {company.phone.display}</p>
+    <h2 class="h">{L('Send us your numbers', 'మీ వివరాలు పంపండి')}</h2>
+    <div class="seg" role="group" aria-label={L('What is it for?', 'దేని కోసం?')}>
+      {[['home', L('Home', 'ఇల్లు')], ['society', L('Society', 'సొసైటీ')], ['business', L('Business', 'వ్యాపారం')], ['farm', L('Farm', 'పొలం')], ['public', L('Public / tender', 'ప్రభుత్వ / టెండర్')]].map(([k, l], i) => (
+        <button type="button" data-intent={k} aria-pressed={i === 0 ? 'true' : 'false'}>{l}</button>
+      ))}
+    </div>
+    <div class="two">
+      <label class="field"><span>{L('Pincode', 'పిన్‌కోడ్')}</span><input class="input mono" name="pin" inputmode="numeric" maxlength="6" value="500038" /></label>
+      <label class="field"><span data-sizelabel>{L('Monthly bill (₹)', 'నెలవారీ బిల్లు (₹)')}</span><input class="input mono" name="size" inputmode="numeric" maxlength="7" placeholder="3500" /></label>
+    </div>
+    <p class="small muted" data-route>{L('Nearest office: Hyderabad (HQ) · TGSPDCL', 'దగ్గరలోని కార్యాలయం: హైదరాబాద్ · TGSPDCL')}</p>
+    <pre class="preview" data-preview aria-live="polite"></pre>
+    <p class="small muted">{L('Only what you see above goes into the link — no name or phone number.', 'పైన కనిపించేది మాత్రమే లింక్‌లోకి వెళ్తుంది — పేరు, ఫోన్ నంబర్ కాదు.')}</p>
+    <a class="btn btn--wa btn--solid" data-wa href="#" target="_blank" rel="noopener noreferrer">{L('Open in WhatsApp', 'WhatsAppలో తెరవండి')}</a>
+  </section>
+
+  <section class="card cb">
+    <p class="stamp">{L('Callback · same day, 09:30–19:00 IST', 'కాల్‌బ్యాక్ · అదే రోజు, 09:30–19:00 IST')}</p>
+    <h2 class="h">{L('Or we\'ll call you', 'లేదా మేమే కాల్ చేస్తాం')}</h2>
+    <form data-cb novalidate>
+      <label class="field"><span>{L('Your name', 'మీ పేరు')}</span><input class="input" name="name" autocomplete="name" required maxlength="80" /></label>
+      <label class="field"><span>{L('Mobile number', 'మొబైల్ నంబర్')}</span><input class="input mono" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" maxlength="10" placeholder={L('10 digits', '10 అంకెలు')} /></label>
+      <label class="field"><span>{L('Best time to call', 'కాల్ చేయడానికి అనువైన సమయం')}</span>
+        <select class="input" name="window"><option value="Morning 09:30–12:30">{L('Morning · 09:30–12:30', 'ఉదయం · 09:30–12:30')}</option><option value="Afternoon 12:30–16:00">{L('Afternoon · 12:30–16:00', 'మధ్యాహ్నం · 12:30–16:00')}</option><option value="Evening 16:00–19:00">{L('Evening · 16:00–19:00', 'సాయంత్రం · 16:00–19:00')}</option></select>
+      </label>
+      <label class="field"><span>{L('Anything about the site? (optional)', 'సైట్ గురించి ఏమైనా? (ఐచ్ఛికం)')}</span><textarea class="input" name="note" rows="3" maxlength="500"></textarea></label>
+      <label class="hp" aria-hidden="true">Leave this empty<input name="company_website" tabindex="-1" autocomplete="off" /></label>
+      <button class="btn btn--solid" type="submit">{L('Request a callback', 'కాల్‌బ్యాక్ కోరండి')}</button>
+      <p class="status small" data-status role="status"></p>
+    </form>
+  </section>
+
+  <section class="hq">
+    <p class="stamp">{L('Head office', 'ప్రధాన కార్యాలయం')}</p>
+    <address>{company.hq.address}</address>
+    <p><a class="link mono" href={`tel:${company.phone.tel}`}>{company.phone.display}</a> · <a class="link" href={`mailto:${company.email}`}>{company.email}</a></p>
+    <p><a class="link" href={company.hq.mapsUrl} target="_blank" rel="noopener noreferrer">{L('Directions ↗', 'దారి చూపు ↗')}</a></p>
+  </section>
+</div>
+
+<script>
+  import { resolvePincode, inr } from '../lib/calc';
+  import { company } from '../data/company';
+  import { trClient } from '../i18n';
+  const L = (en: string, te: string) => trClient()(en, te);
+  const sizeLabelOf = (): Record<string, string> => ({ home: L('Monthly bill (₹)', 'నెలవారీ బిల్లు (₹)'), society: L('Number of flats', 'ఫ్లాట్ల సంఖ్య'), business: L('Monthly units or kW', 'నెలవారీ యూనిట్లు లేదా kW'), farm: L('Pump HP', 'పంపు HP'), public: L('Number of poles / sites', 'స్తంభాలు / సైట్ల సంఖ్య') });
+  const sizeLabelEn: Record<string, string> = { home: 'Monthly bill', society: 'Flats', business: 'Monthly units or kW', farm: 'Pump HP', public: 'Poles / sites' };
+  function bind() {
+    const root = document.querySelector<HTMLElement>('[data-cp]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const q = new URLSearchParams(location.search);
+    let intent = q.get('intent') && sizeLabelOf()[q.get('intent')!] ? q.get('intent')! : 'home';
+    const pin = root.querySelector<HTMLInputElement>('[name="pin"]')!;
+    const size = root.querySelector<HTMLInputElement>('[name="size"]')!;
+    if (q.get('pin')) pin.value = q.get('pin')!.replace(/\D/g, '').slice(0, 6);
+    if (q.get('kw')) size.value = '';
+    const kwHint = q.get('kw') ? `${Math.min(10, Math.max(1, +q.get('kw')! || 0))} kW` : '';
+
+    const msg = () => {
+      const p = resolvePincode(pin.value);
+      const s = size.value.replace(/[^\d.]/g, '').slice(0, 7);
+      const lines = [`Hello Varna Solar, I'd like a site survey.`, `Type: ${intent}`, `Pincode: ${p.pin || '—'} (${p.town}, ${p.discom})`];
+      if (s) lines.push(`${sizeLabelEn[intent]}: ${intent === 'home' ? inr(+s) : s}`);
+      if (kwHint) lines.push(`Calculator suggested: ${kwHint}`);
+      return { text: lines.join('\n'), p };
+    };
+    const render = () => {
+      const { text, p } = msg();
+      root.querySelector('[data-preview]')!.textContent = text;
+      root.querySelector('[data-route]')!.textContent = `${L('Nearest office', 'దగ్గరలోని కార్యాలయం')}: ${L(p.branch.name, p.branch.te)} · ${p.discom}${p.special ? L(' · special-category subsidy applies', ' · ప్రత్యేక కేటగిరీ సబ్సిడీ వర్తిస్తుంది') : ''}`;
+      root.querySelector('[data-sizelabel]')!.textContent = sizeLabelOf()[intent];
+      (root.querySelector('[data-wa]') as HTMLAnchorElement).href = `https://wa.me/${company.phone.whatsapp}?text=${encodeURIComponent(text)}`;
+      root.querySelectorAll('[data-intent]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.intent === intent)));
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-intent]').forEach((b) => b.addEventListener('click', () => { intent = b.dataset.intent!; render(); }));
+    pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); render(); });
+    size.addEventListener('input', render);
+    render();
+
+    /* callback form */
+    const form = root.querySelector<HTMLFormElement>('[data-cb]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const started = Date.now();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const name = String(fd.get('name') || '').trim();
+      const phone = String(fd.get('phone') || '').replace(/\D/g, '');
+      if (fd.get('company_website') || Date.now() - started < 2500) { status.textContent = L('Thanks — we will call you.', 'ధన్యవాదాలు — మేము కాల్ చేస్తాం.'); return; } // bot
+      if (name.length < 2) { status.textContent = L('Please enter your name.', 'దయచేసి మీ పేరు రాయండి.'); (form.elements.namedItem('name') as HTMLElement).focus(); return; }
+      if (!/^[6-9]\d{9}$/.test(phone)) { status.textContent = L('Please enter a 10-digit Indian mobile number.', 'దయచేసి 10 అంకెల మొబైల్ నంబర్ రాయండి.'); (form.elements.namedItem('phone') as HTMLElement).focus(); return; }
+      const endpoint = root.dataset.endpoint;
+      const payload = { name, phone, window: fd.get('window'), note: String(fd.get('note') || '').slice(0, 500), intent, pin: pin.value };
+      if (!endpoint) {
+        // No server yet: hand over to WhatsApp so the request is never lost.
+        status.textContent = L('Opening WhatsApp with your request…', 'మీ అభ్యర్థనతో WhatsApp తెరుస్తోంది…');
+        const text = `${msg().text}\nPlease call me (${payload.window}).${payload.note ? `\nNote: ${payload.note}` : ''}`;
+        window.open(`https://wa.me/${company.phone.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+        return;
+      }
+      status.textContent = L('Sending…', 'పంపుతోంది…');
+      try {
+        const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), credentials: 'omit' });
+        if (!res.ok) throw new Error(String(res.status));
+        form.reset();
+        status.textContent = L('Got it. An engineer from our Hyderabad office will call you in the window you picked.', 'అందింది. మీరు ఎంచుకున్న సమయంలో మా హైదరాబాద్ ఇంజనీర్ కాల్ చేస్తారు.');
+      } catch {
+        status.textContent = L(`Couldn't send right now. Please call ${company.phone.display}.`, `ఇప్పుడు పంపలేకపోయాం. దయచేసి ${company.phone.display}కి కాల్ చేయండి.`);
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .cp { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .card { padding: 24px; display: grid; gap: 16px; }
+  .h { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 420px) { .two { grid-template-columns: 1fr; } .card { padding: 18px; } }
+  .preview { font: .88rem/1.5 var(--f-sans); white-space: pre-wrap; background: var(--inset); padding: 14px; border-radius: var(--r); border-left: 3px solid #1f8f4e; }
+  form { display: grid; gap: 14px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .status { min-height: 1.4em; color: var(--ink-2); }
+  .hq { grid-column: 1 / -1; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; gap: 6px; }
+  address { font: 500 clamp(1rem, .9rem + .5vw, 1.2rem)/1.4 var(--f-display); letter-spacing: -.02em; max-width: 44ch; font-style: normal; }
+  @media (max-width: 900px) { .cp { grid-template-columns: 1fr; } }
+</style>

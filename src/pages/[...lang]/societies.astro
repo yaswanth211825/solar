@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import SocietyCalculator from '../../components/SocietyCalculator.astro';
+import Faq from '../../components/Faq.astro';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+---
+<Base title={L('Solar for housing societies', 'హౌసింగ్ సొసైటీలకు సోలార్')} description={L('Common-area rooftop solar for RWAs and group housing societies: PM Surya Ghar subsidy of ₹18,000/kW up to 500 kW, sized for your managing committee.', 'RWAలు, హౌసింగ్ సొసైటీలకు కామన్ ఏరియా సోలార్: kWకు ₹18,000 PM సూర్య ఘర్ సబ్సిడీ, 500 kW వరకు — మీ కమిటీకి తగిన లెక్కలతో.')}>
+  <PageIntro kicker={L('Housing societies · RWA', 'హౌసింగ్ సొసైటీలు · RWA')} title={L('Lifts, pumps and corridor lights, <em>on the sun.</em>', 'లిఫ్టులు, పంపులు, కారిడార్ దీపాలు — <em>ఎండతోనే.</em>')} lead={L("The common meter is usually a society's biggest bill. PM Surya Ghar subsidises it separately from residents' own rooftops.", 'కామన్ మీటర్ బిల్లే సాధారణంగా సొసైటీకి అతిపెద్ద బిల్లు. నివాసితుల సొంత సిస్టమ్‌లతో సంబంధం లేకుండా PM సూర్య ఘర్ దానికి విడిగా సబ్సిడీ ఇస్తుంది.')} />
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Size it for the committee', 'కమిటీ కోసం లెక్కించండి')} title={L('Numbers your treasurer can check.', 'మీ కోశాధికారి సరిచూసుకోగల లెక్కలు.')} lead={L('Change the flats, the system size and the common-meter rate. Print the result and take it to the next committee meeting.', 'ఫ్లాట్లు, సిస్టమ్ సైజు, కామన్ మీటర్ రేటు మార్చండి. ఫలితం ప్రింట్ తీసి తదుపరి కమిటీ సమావేశానికి తీసుకెళ్లండి.')} />
+      <SocietyCalculator />
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('Before the AGM', 'వార్షిక సమావేశానికి ముందు')} title={L('What committees ask us.', 'కమిటీలు మమ్మల్ని అడిగేవి.')} />
+      <Faq items={[
+        { q: L('Who applies — the society or each resident?', 'దరఖాస్తు ఎవరు చేయాలి — సొసైటీయా, ప్రతి నివాసియా?'), a: L('The society applies for the common-area system, using the common meter’s consumer number, through its registered RWA or society account on the national portal.', 'కామన్ ఏరియా సిస్టమ్‌కు సొసైటీయే దరఖాస్తు చేస్తుంది — కామన్ మీటర్ కనెక్షన్ నంబర్‌తో, జాతీయ పోర్టల్‌లో నమోదైన RWA/సొసైటీ ఖాతా ద్వారా.') },
+        { q: L('How is the subsidy cap worked out?', 'సబ్సిడీ పరిమితి ఎలా లెక్కిస్తారు?'), a: L('Up to 3 kW per house and 500 kW in total, counting systems residents already installed on their own connections. The calculator subtracts those for you.', 'ఇంటికి 3 kW వరకు, మొత్తం 500 kW వరకు — నివాసితులు తమ కనెక్షన్లపై ఇప్పటికే పెట్టుకున్న సిస్టమ్‌లను కలిపి. కాలిక్యులేటర్ వాటిని మీ కోసం తీసివేస్తుంది.') },
+        { q: L('Does the roof need to be shared?', 'పైకప్పు ఉమ్మడిదై ఉండాలా?'), a: L('Yes — the array goes on the common terrace. We map tanks, lift rooms and solar water heaters first, because they decide how much of the roof is usable.', 'అవును — ప్యానెళ్లు ఉమ్మడి టెర్రస్‌పైనే. ముందుగా ట్యాంకులు, లిఫ్ట్ గదులు, సోలార్ వాటర్ హీటర్లు మ్యాప్ చేస్తాం, ఎందుకంటే ఎంత పైకప్పు వాడుకోవచ్చో అవే నిర్ణయిస్తాయి.') },
+        { q: L('Can we pay in instalments?', 'వాయిదాలలో చెల్లించవచ్చా?'), a: L('Many societies fund it from the sinking fund or a one-time contribution per flat. We can phase larger systems so the first block is generating while the rest is approved.', 'చాలా సొసైటీలు సింకింగ్ ఫండ్ నుంచి లేదా ఫ్లాట్‌కు ఒకసారి చందాతో చెల్లిస్తాయి. పెద్ద సిస్టమ్‌లను దశలుగా చేయవచ్చు — మొదటి బ్లాక్ ఉత్పత్తి చేస్తుండగా మిగతావి ఆమోదం పొందుతాయి.') },
+      ]} />
+    </div>
+  </section>
+</Base>

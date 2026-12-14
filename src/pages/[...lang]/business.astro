@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import BusinessCalculator from '../../components/BusinessCalculator.astro';
+import Wire from '../../components/Wire.astro';
+import Photo from '../../components/Photo.astro';
+import { projects } from '../../data/projects';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+const mbnr = projects.find((p) => p.id === 'mahbubnagar')!.photos!;
+---
+<Base title={L('Commercial & industrial solar', 'వాణిజ్య & పారిశ్రామిక సోలార్')} description={L('Rooftop and ground-mounted solar EPC for factories, offices, hospitals and warehouses in Telangana and Andhra Pradesh. Daytime tariff offset and 40% accelerated depreciation.', 'తెలంగాణ, ఆంధ్రప్రదేశ్‌లో ఫ్యాక్టరీలు, కార్యాలయాలు, ఆసుపత్రులు, గోదాములకు రూఫ్‌టాప్, గ్రౌండ్-మౌంటెడ్ సోలార్ EPC. పగటి టారిఫ్ ఆదా, 40% వేగవంతమైన తరుగుదల.')}>
+  <PageIntro kicker={L('Business & industry', 'వ్యాపారం & పరిశ్రమ')} title={L('Your daytime load is your best <em>solar asset.</em>', 'మీ పగటి లోడే మీ అతి పెద్ద <em>సోలార్ ఆస్తి.</em>')} lead={L('Factories and offices use power when the sun is up. That is why commercial solar pays back faster than almost anything else on the balance sheet.', 'ఫ్యాక్టరీలు, కార్యాలయాలు ఎండ ఉన్నప్పుడే కరెంటు వాడతాయి. అందుకే వాణిజ్య సోలార్ దాదాపు ఏ పెట్టుబడి కంటే వేగంగా తిరిగి వస్తుంది.')} />
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Capital, offset, depreciation', 'పెట్టుబడి, ఆదా, తరుగుదల')} title={L('Laid out plainly, with the tax maths.', 'పన్ను లెక్కలతో సహా, స్పష్టంగా.')} lead={L("Commercial sites don't get the PM Surya Ghar subsidy. They get something often worth more: 40% written-down-value depreciation and a lower daytime bill from the first month.", 'వాణిజ్య సైట్లకు PM సూర్య ఘర్ సబ్సిడీ ఉండదు. కానీ తరచుగా దాని కంటే విలువైనది దక్కుతుంది: 40% WDV తరుగుదల, మొదటి నెల నుంచే తగ్గిన పగటి బిల్లు.')} />
+      <BusinessCalculator />
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap grid-2">
+      <div class="stack" style="--gap:14px" data-reveal>
+        <Photo src={mbnr[0].src} w={mbnr[0].w} h={mbnr[0].h} alt={L(mbnr[0].alt, mbnr[0].altTe)} place={L('Mahbubnagar · commercial rooftop', 'మహబూబ్‌నగర్ · వాణిజ్య రూఫ్‌టాప్')} ratio="734 / 395" />
+        <Photo src={mbnr[1].src} w={mbnr[1].w} h={mbnr[1].h} alt={L(mbnr[1].alt, mbnr[1].altTe)} place={L('Same site, elevated structure', 'అదే సైట్, ఎత్తైన స్ట్రక్చర్')} ratio="734 / 327" credit={false} />
+      </div>
+      <div>
+        <SectionHead stamp={L('Design to commissioning', 'డిజైన్ నుంచి కమిషనింగ్ వరకు')} title={L('One team, one contract.', 'ఒకే టీమ్, ఒకే ఒప్పందం.')} />
+        <Wire steps={[
+          { who: 'you', title: L('Share 12 months of bills', '12 నెలల బిల్లులు పంపండి'), body: L('We read your load profile and contract demand before anyone climbs a roof.', 'ఎవరైనా పైకప్పు ఎక్కక ముందే మీ లోడ్ ప్రొఫైల్, కాంట్రాక్ట్ డిమాండ్ చదువుతాం.') },
+          { who: 'varna', title: L('Structural and shade study', 'నిర్మాణ, నీడ పరిశీలన'), body: L('Roof load, purlin spacing, sheet condition and shade from adjacent structures.', 'పైకప్పు బరువు సామర్థ్యం, పర్లిన్ దూరం, షీట్ స్థితి, పక్క నిర్మాణాల నీడ.') },
+          { who: 'varna', title: L('Design, proposal and payback', 'డిజైన్, ప్రతిపాదన, తిరిగి రాబడి'), body: L('String design, inverter sizing, cable losses and a payback you can audit.', 'స్ట్రింగ్ డిజైన్, ఇన్వర్టర్ సైజు, కేబుల్ నష్టాలు, మీరు తనిఖీ చేయగల రాబడి లెక్క.') },
+          { who: 'varna', title: L('Installation and testing', 'ఇన్‌స్టలేషన్, పరీక్షలు'), body: L('Hot-dip galvanised structures, string tests, earthing and lightning protection.', 'హాట్-డిప్ గాల్వనైజ్డ్ స్ట్రక్చర్లు, స్ట్రింగ్ పరీక్షలు, ఎర్తింగ్, పిడుగు రక్షణ.') },
+          { who: 'discom', title: L('Net metering or gross metering', 'నెట్ లేదా గ్రాస్ మీటరింగ్'), body: L('We file with the DISCOM and get the meter commissioned.', 'DISCOMలో దాఖలు చేసి మీటర్ కమిషన్ చేయిస్తాం.') },
+          { who: 'varna', title: L('Monitoring and O&M', 'పర్యవేక్షణ, నిర్వహణ'), body: L('Remote generation tracking and scheduled cleaning and maintenance.', 'రిమోట్‌గా ఉత్పత్తి పర్యవేక్షణ, షెడ్యూల్ ప్రకారం శుభ్రపరచడం, నిర్వహణ.') },
+        ]} />
+      </div>
+    </div>
+  </section>
+</Base>

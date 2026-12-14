@@ -1,0 +1,247 @@
+---
+/**
+ * Telangana & Andhra Pradesh from real boundaries (see src/data/geo.ts), pre-projected at build
+ * time: no map tiles, no runtime requests. Offices, project pins and links back to Hyderabad HQ.
+ * Tap a project for its details and Varna's own site photos.
+ */
+import { projects, kinds, type Kind } from '../data/projects';
+import { branches } from '../data/company';
+import { GEO, project } from '../data/geo';
+import { langOf, href, tr } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const hq = project(branches[0].lat, branches[0].lng);
+const mapped = projects.filter((p) => p.lat !== null);
+const unmapped = projects.filter((p) => p.lat === null);
+const kindKeys = Object.keys(kinds) as Kind[];
+const at = (lat: number, lng: number) => project(lat, lng);
+const labels = [
+  { t: L('MAHARASHTRA', 'మహారాష్ట్ర'), ...at(19.75, 76.95) },
+  { t: L('KARNATAKA', 'కర్ణాటక'), ...at(14.6, 76.75) },
+  { t: L('CHHATTISGARH', 'ఛత్తీస్‌గఢ్'), ...at(19.75, 81.35) },
+  { t: L('ODISHA', 'ఒడిశా'), ...at(19.6, 83.9) },
+  { t: L('TAMIL NADU', 'తమిళనాడు'), ...at(12.75, 78.9) },
+];
+const sea = at(15.3, 83.1);
+const tgL = at(18.2, 79.1), apL = at(15.4, 79.2);
+const data = projects.map((p) => ({ ...p, kindEn: kinds[p.kind].en, kindTe: kinds[p.kind].te }));
+---
+<div class="pm" data-pm>
+  <div class="filters seg" role="group" aria-label={L('Filter projects', 'ప్రాజెక్టుల ఫిల్టర్')}>
+    <button type="button" data-f="all" aria-pressed="true">{L('All', 'అన్నీ')}</button>
+    {kindKeys.map((k) => <button type="button" data-f={k} aria-pressed="false">{L(kinds[k].en, kinds[k].te)}</button>)}
+  </div>
+
+  <div class="grid">
+    <figure class="card mapcard">
+      <svg viewBox={`0 0 ${GEO.W} ${GEO.H}`} class="map" role="img" aria-label={L('Map of Telangana and Andhra Pradesh with Varna Solar offices and projects', 'వర్ణ సోలార్ కార్యాలయాలు, ప్రాజెక్టులతో తెలంగాణ, ఆంధ్రప్రదేశ్ పటం')}>
+        <rect width={GEO.W} height={GEO.H} class="sea-bg" />
+        <g class="neigh">{GEO.neighbours.map((n) => <path d={n.d} />)}</g>
+        <path class="state ap" d={GEO.ap} />
+        <path class="state tg" d={GEO.tg} />
+        <g class="dist">{GEO.districts.map((d) => <path d={d.d} />)}</g>
+        <path class="outline" d={GEO.tg} /><path class="outline" d={GEO.ap} />
+        {labels.map((l) => <text class="nlabel" x={l.x} y={l.y}>{l.t}</text>)}
+        <text class="slabel" x={tgL.x} y={tgL.y}>{L('TELANGANA', 'తెలంగాణ')}</text>
+        <text class="slabel" x={apL.x} y={apL.y}>{L('ANDHRA PRADESH', 'ఆంధ్రప్రదేశ్')}</text>
+        <text class="sea" x={sea.x} y={sea.y}>{L('Bay of Bengal', 'బంగాళాఖాతం')}</text>
+        <g class="links">
+          {[...branches.slice(1).map((b) => ({ id: b.id, lat: b.lat, lng: b.lng, k: 'office' })), ...mapped.map((p) => ({ id: p.id, lat: p.lat!, lng: p.lng!, k: p.kind }))].map((n, i) => {
+            const { x, y } = project(n.lat, n.lng);
+            const mx = (x + hq.x) / 2, my = (y + hq.y) / 2 - Math.hypot(x - hq.x, y - hq.y) * 0.22;
+            return <path d={`M${hq.x.toFixed(0)},${hq.y.toFixed(0)} Q${mx.toFixed(0)},${my.toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}`} data-k={n.k} pathLength="1" style={`--i:${i}`} />;
+          })}
+        </g>
+        {branches.map((b) => {
+          const { x, y } = project(b.lat, b.lng);
+          return (
+            <g class="office" transform={`translate(${x.toFixed(0)},${y.toFixed(0)})`}>
+              <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+              <text x="16" y="-8">{L(b.town, b.te.replace(/ \(.*\)/, ''))}{b.id === 'hyd' ? ' · HQ' : ''}</text>
+            </g>
+          );
+        })}
+        {mapped.map((p) => {
+          const { x, y } = project(p.lat!, p.lng!);
+          return (
+            <g class="pin" data-k={p.kind} data-id={p.id} transform={`translate(${x.toFixed(0)},${y.toFixed(0)})`} tabindex="0" role="button" aria-label={`${L(p.place, p.placeTe)}: ${L(p.scope, p.scopeTe)}`}>
+              <circle r="20" class="halo" /><circle r="7" class="dot" />
+              <text x="12" y="22">{L(p.place, p.placeTe)}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption class="small muted">
+        <span>◆ {L('Varna office', 'వర్ణ కార్యాలయం')} · ● {L('Project', 'ప్రాజెక్టు')} · {L('lines connect to Hyderabad HQ', 'గీతలు హైదరాబాద్ ప్రధాన కార్యాలయానికి')}</span>
+        <span class="attr">{L('Boundaries: geoBoundaries (DataMeet, CC BY 2.5 IN; LGD, ODbL), simplified.', 'సరిహద్దులు: geoBoundaries (DataMeet, CC BY 2.5 IN; LGD, ODbL), సరళీకృతం.')}</span>
+      </figcaption>
+    </figure>
+
+    <div>
+      <ol class="list">
+        {projects.map((p) => (
+          <li data-k={p.kind} data-id={p.id}>
+            <button type="button" data-open={p.id}>
+              {p.photos?.[0] && <img class="thumb" src={p.photos[0].src} alt="" width={p.photos[0].w} height={p.photos[0].h} loading="lazy" decoding="async" />}
+              <span class="k">{L(kinds[p.kind].en, kinds[p.kind].te)}{p.photos && <> · {L(`${p.photos.length} site photos`, `${p.photos.length} ఫోటోలు`)}</>}</span>
+              <span class="t">{L(p.place, p.placeTe)} <span class="muted">· {p.state}</span></span>
+              <span class="s">{L(p.scope, p.scopeTe)}</span>
+              {p.figure?.verified && <span class="f mono">{p.figure.text}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      {unmapped.length > 0 && <p class="small muted note">{L(`${unmapped.map((p) => p.place).join(' and ')} are listed without a pin until we publish the exact site.`, `${unmapped.map((p) => p.placeTe).join(', ')} — ఖచ్చితమైన స్థలం ప్రకటించే వరకు పిన్ లేకుండా జాబితాలో మాత్రమే.`)}</p>}
+    </div>
+  </div>
+
+  <dialog class="dlg" data-dlg aria-labelledby="dlg-t">
+    <div class="dlg-in">
+      <div class="gallery" data-d="gallery" hidden><img data-d="img" alt="" /><div class="thumbs" data-d="thumbs"></div></div>
+      <p class="stamp" data-d="k"></p>
+      <h3 id="dlg-t" data-d="t"></h3>
+      <p data-d="story"></p>
+      <dl class="kv">
+        <div><dt>{L('District', 'జిల్లా')}</dt><dd data-d="district"></dd></div>
+        <div><dt>DISCOM</dt><dd data-d="discom"></dd></div>
+        <div><dt>{L('Scope', 'పని')}</dt><dd data-d="scope"></dd></div>
+      </dl>
+      <p class="small muted" data-d="photonote" hidden>{L('Photos: Varna Solar, from the site.', 'ఫోటోలు: వర్ణ సోలార్, సైట్ నుంచి.')}</p>
+      <div class="row"><a class="btn btn--solid" data-d="cta" href={href(lang, '/contact')}>{L('Ask about a similar project', 'ఇలాంటి ప్రాజెక్టు గురించి అడగండి')}</a><button class="btn" type="button" data-close>{L('Close', 'మూసివేయండి')}</button></div>
+    </div>
+  </dialog>
+  <script type="application/json" data-projects set:html={JSON.stringify(data)} />
+</div>
+
+<script>
+  import type { Project } from '../data/projects';
+  import { clientLang, hrefClient } from '../i18n';
+  type P = Project & { kindEn: string; kindTe: string };
+  function bind() {
+    const root = document.querySelector<HTMLElement>('[data-pm]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const te = clientLang() === 'te';
+    const data: P[] = JSON.parse(root.querySelector('[data-projects]')!.textContent!);
+    const dlg = root.querySelector<HTMLDialogElement>('[data-dlg]')!;
+    const d = (k: string) => dlg.querySelector<HTMLElement>(`[data-d="${k}"]`)!;
+    const open = (id: string) => {
+      const p = data.find((x) => x.id === id); if (!p) return;
+      const img = d('img') as HTMLImageElement;
+      const ph = p.photos ?? [];
+      d('gallery').hidden = !ph.length; d('photonote').hidden = !ph.length;
+      const show = (i: number) => {
+        img.src = ph[i].src; img.alt = te ? ph[i].altTe : ph[i].alt; img.width = ph[i].w; img.height = ph[i].h;
+        d('thumbs').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+      };
+      d('thumbs').innerHTML = ph.length > 1 ? ph.map((x, i) => `<button type="button" aria-label="${i + 1}"><img src="${x.src}" alt="" width="${x.w}" height="${x.h}" /></button>`).join('') : '';
+      d('thumbs').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => show(i)));
+      if (ph.length) show(0);
+      d('k').textContent = te ? p.kindTe : p.kindEn;
+      d('t').textContent = `${te ? p.placeTe : p.place}, ${p.state}`;
+      d('story').textContent = te ? p.storyTe : p.story;
+      d('district').textContent = p.district;
+      d('discom').textContent = p.discom;
+      d('scope').textContent = te ? p.scopeTe : p.scope;
+      (d('cta') as HTMLAnchorElement).href = hrefClient(`/contact?intent=${p.kind === 'pump' ? 'farm' : p.kind === 'rooftop' ? 'home' : p.kind === 'public' ? 'public' : 'business'}`);
+      dlg.showModal();
+    };
+    root.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open!)));
+    root.querySelectorAll<SVGGElement>('.pin').forEach((g) => {
+      g.addEventListener('click', () => open(g.dataset.id!));
+      g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(g.dataset.id!); } });
+      g.addEventListener('pointerenter', () => root.querySelector(`.list li[data-id="${g.dataset.id}"]`)?.classList.add('hl'));
+      g.addEventListener('pointerleave', () => root.querySelector(`.list li[data-id="${g.dataset.id}"]`)?.classList.remove('hl'));
+    });
+    root.querySelectorAll<HTMLElement>('.list li').forEach((li) => {
+      li.addEventListener('pointerenter', () => root.querySelector(`.pin[data-id="${li.dataset.id}"]`)?.classList.add('hl'));
+      li.addEventListener('pointerleave', () => root.querySelector(`.pin[data-id="${li.dataset.id}"]`)?.classList.remove('hl'));
+    });
+    dlg.querySelector('[data-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    root.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => b.addEventListener('click', () => {
+      const f = b.dataset.f!;
+      root.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      root.querySelectorAll<HTMLElement>('.pin, .list li, .links path').forEach((el) => {
+        const k = el.dataset.k!;
+        el.classList.toggle('dim', f !== 'all' && k !== f && k !== 'office');
+      });
+    }));
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { root.classList.add('online'); io.disconnect(); } }, { threshold: 0.25 });
+    io.observe(root.querySelector('.map')!);
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .filters { margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .mapcard { padding: 10px; }
+  .map { width: 100%; height: auto; display: block; font-family: var(--f-sans); border-radius: calc(var(--r) - 2px); }
+  .sea-bg { fill: color-mix(in oklab, var(--blue, #2f6fb0) 10%, var(--elevated)); }
+  .neigh path { fill: var(--surface); stroke: var(--rule-2); stroke-width: 1.2; }
+  .state.tg { fill: color-mix(in oklab, var(--sun) 9%, var(--elevated)); }
+  .state.ap { fill: color-mix(in oklab, var(--leaf) 8%, var(--elevated)); }
+  .dist path { fill: none; stroke: var(--rule-2); stroke-width: .8; stroke-dasharray: 3 3; }
+  .outline { fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-linejoin: round; }
+  .nlabel { fill: var(--ink-3); font: 600 15px var(--f-sans); letter-spacing: .2em; opacity: .55; text-anchor: middle; }
+  .slabel { fill: var(--ink-2); font: 600 22px var(--f-display); letter-spacing: .18em; opacity: .5; text-anchor: middle; }
+  :lang(te) :is(.nlabel, .slabel) { font-family: var(--f-te); letter-spacing: 0; }
+  .sea { fill: var(--blue, #2f6fb0); font-size: 16px; letter-spacing: .12em; opacity: .65; text-anchor: middle; }
+  .links path { fill: none; stroke: var(--sun); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .75; transition: stroke-dashoffset 1.6s var(--ease-out), opacity .3s; transition-delay: calc(var(--i) * 90ms); }
+  .links path[data-k='office'] { stroke: var(--navy); stroke-dasharray: .012 .012; stroke-dashoffset: 0; opacity: 0; transition: opacity .8s; }
+  :global(.online) .links path { stroke-dashoffset: 0; }
+  :global(.online) .links path[data-k='office'] { opacity: .55; }
+  :global([data-theme='dark']) .links path[data-k='office'] { stroke: #8fb3ff; }
+  .office rect { fill: var(--navy); stroke: var(--elevated); stroke-width: 2; }
+  :global([data-theme='dark']) .office rect { fill: #8fb3ff; }
+  .office text { font-size: 17px; fill: var(--ink); font-weight: 700; paint-order: stroke; stroke: var(--elevated); stroke-width: 4px; }
+  .pin { cursor: pointer; outline: none; }
+  .pin .dot { fill: var(--sun); stroke: var(--elevated); stroke-width: 2.5; }
+  .pin .halo { fill: var(--sun); opacity: 0; transform-box: fill-box; transform-origin: center; }
+  :global(.online) .pin .halo { animation: ping 2.8s var(--ease-out) infinite; }
+  @keyframes ping { 0% { opacity: .35; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.6); } }
+  .pin text { font-size: 16px; fill: var(--ink-2); opacity: 0; transition: opacity .25s; paint-order: stroke; stroke: var(--elevated); stroke-width: 4px; }
+  .pin:hover text, .pin:focus-visible text, .pin.hl text { opacity: 1; }
+  .pin:focus-visible .dot, .pin.hl .dot { stroke: var(--ink); }
+  .dim { opacity: .12 !important; }
+  figcaption { padding: 8px 4px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+  .attr { font-size: .7rem; }
+  .list { list-style: none; padding: 0; border-top: 1.5px solid var(--ink); }
+  .list li { border-bottom: 1px solid var(--rule); transition: opacity .3s, background-color .3s; }
+  .list li.hl { background: var(--rule); }
+  .list button { width: 100%; text-align: left; background: none; border: 0; padding: 14px 6px; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; cursor: pointer; color: inherit; }
+  .list button > :not(.thumb) { grid-column: 1; }
+  .thumb { grid-column: 2; grid-row: 1 / span 3; width: 72px; height: 56px; object-fit: cover; border-radius: 6px; }
+  .list button:hover .t { color: var(--sun); }
+  .k { font-size: .72rem; color: var(--ink-3); }
+  .t { font: 500 1.02rem/1.25 var(--f-display); letter-spacing: -.02em; transition: color .2s; }
+  :lang(te) .t { font-family: var(--f-te); letter-spacing: 0; font-weight: 600; }
+  .s { color: var(--ink-2); font-size: .9rem; }
+  .f { font-size: .8rem; color: var(--good); }
+  .note { margin-top: 12px; }
+  .dlg { border: 0; padding: 0; width: min(680px, calc(100% - 24px)); max-height: calc(100dvh - 24px); background: var(--elevated); color: var(--ink); border-radius: var(--r-lg); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .dlg::backdrop { background: rgba(10, 12, 18, .55); backdrop-filter: blur(6px); }
+  .dlg-in { padding: 0 0 22px; display: grid; gap: 10px; }
+  .dlg-in > :not(.gallery) { margin-inline: 22px; }
+  .gallery { background: #0c0f16; }
+  .gallery > img { width: 100%; height: auto; max-height: 52vh; object-fit: contain; display: block; }
+  .thumbs { display: flex; gap: 6px; padding: 6px; }
+  .thumbs :global(button) { border: 2px solid transparent; padding: 0; border-radius: 6px; overflow: hidden; cursor: pointer; background: none; }
+  .thumbs :global(button[aria-pressed='true']) { border-color: var(--sun); }
+  .thumbs :global(img) { width: 64px; height: 48px; object-fit: cover; display: block; }
+  .dlg h3 { font: 500 1.4rem/1.15 var(--f-display); letter-spacing: -.03em; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  /* Phones: the map renders ~340px wide, so marks and labels scale up in map units. */
+  @media (max-width: 700px) {
+    .mapcard { padding: 6px; }
+    .nlabel { font-size: 26px; } .slabel { font-size: 34px; } .sea { display: none; }
+    .office text { font-size: 30px; stroke-width: 6px; }
+    .office rect { transform: rotate(45deg) scale(1.7); }
+    .pin .dot { r: 13; stroke-width: 4; }
+    .pin .halo { r: 34; }
+    .pin text { font-size: 28px; }
+    .links path { stroke-width: 3.5; }
+  }
+</style>

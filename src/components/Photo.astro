@@ -1,0 +1,28 @@
+---
+/**
+ * A real-world frame. `reference` marks images that must be replaced by Varna's own
+ * unedited site photos before launch (shown as a small tag so nobody forgets).
+ */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+interface Props { src: string; alt: string; place?: string; coords?: string; ratio?: string; eager?: boolean; w?: number; h?: number; credit?: boolean }
+const { src, alt, place, coords, ratio = '4 / 3', eager = false, w = 800, h = 600, credit = true } = Astro.props;
+---
+<figure class="photo card" style={`--ratio:${ratio}`}>
+  <div class="frame">
+    <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" width={w} height={h} />
+  </div>
+  {(place || coords) && (
+    <figcaption class="mono"><span>{place}</span><span>{coords ?? (credit ? L('Site photo · Varna Solar', 'సైట్ ఫోటో · వర్ణ సోలార్') : '')}</span></figcaption>
+  )}
+</figure>
+
+<style>
+  .photo { padding: 10px; }
+  .frame { position: relative; overflow: hidden; aspect-ratio: var(--ratio); background: var(--inset); }
+  img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 1.6s var(--ease-out); }
+  :global(.in) img, .photo:hover img { transform: scale(1); }
+  .tag { position: absolute; left: 10px; bottom: 10px; font-size: .68rem; padding: 5px 8px; background: rgba(12, 14, 20, .78); color: #eee6d8; letter-spacing: .04em; }
+  figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 10px 4px 2px; font-size: .74rem; color: var(--ink-3); }
+</style>

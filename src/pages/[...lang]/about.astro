@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import { company, branches } from '../../data/company';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+const roleTe: Record<string, string> = { 'Managing Director & Co-founder': 'మేనేజింగ్ డైరెక్టర్ & సహ వ్యవస్థాపకురాలు', 'Director — Engineering & Operations': 'డైరెక్టర్ — ఇంజనీరింగ్ & ఆపరేషన్స్' };
+const focusTe: Record<string, string> = { 'Corporate strategy': 'కార్పొరేట్ వ్యూహం', 'Financial governance': 'ఆర్థిక పాలన', 'Regional expansion': 'ప్రాంతీయ విస్తరణ', 'EPC execution': 'EPC అమలు', 'Net-metering approvals': 'నెట్ మీటరింగ్ అనుమతులు', 'Quality assurance': 'నాణ్యత హామీ' };
+const servesTe: Record<string, string> = { 'Greater Hyderabad, Mahbubnagar, Nalgonda': 'గ్రేటర్ హైదరాబాద్, మహబూబ్‌నగర్, నల్గొండ', 'Vikarabad & western Telangana': 'వికారాబాద్ & పశ్చిమ తెలంగాణ', 'Northern Telangana': 'ఉత్తర తెలంగాణ', 'North coastal Andhra': 'ఉత్తర కోస్తా ఆంధ్ర', 'Rayalaseema (Kadapa district)': 'రాయలసీమ (కడప జిల్లా)' };
+---
+<Base title={L('About us', 'మా గురించి')} description={L('Varna Solar Pvt. Ltd. — a Hyderabad solar EPC company backed by Raion Techno Group, with branches in Tandur, Adilabad, Visakhapatnam and Vempalli.', 'వర్ణ సోలార్ ప్రై. లి. — రైయాన్ టెక్నో గ్రూప్ మద్దతుతో హైదరాబాద్ సోలార్ EPC సంస్థ; తాండూర్, ఆదిలాబాద్, విశాఖపట్నం, వేంపల్లిలో బ్రాంచ్‌లు.')}>
+  <PageIntro kicker={L('About Varna Solar', 'వర్ణ సోలార్ గురించి')} title={L('A Hyderabad team that <em>signs its own work.</em>', 'తన పనికి తానే <em>సంతకం చేసే</em> హైదరాబాద్ టీమ్.')} lead={L(`${company.legalName} was incorporated in 2025 in Telangana and is backed by ${company.group}. We design, install and service solar systems across Telangana, Andhra Pradesh and Assam.`, `${company.legalName} 2025లో తెలంగాణలో నమోదైంది, ${company.group} మద్దతుతో నడుస్తోంది. తెలంగాణ, ఆంధ్రప్రదేశ్, అస్సాంలో సోలార్ సిస్టమ్‌లను డిజైన్ చేసి, అమర్చి, సేవలు అందిస్తాం.`)} />
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Leadership', 'నాయకత్వం')} title={L('The people who answer for every roof.', 'ప్రతి పైకప్పుకు జవాబుదారీ వీరే.')} />
+      <div class="people">
+        {company.leadership.map((p, i) => (
+          <article class="person card" data-reveal style={`--i:${i}`}>
+            <div class="portrait" aria-hidden="true"><span>{p.initials}</span></div>
+            <div class="body">
+              <h3>{p.name}</h3>
+              <p class="role">{L(p.role, roleTe[p.role] ?? p.role)}</p>
+              <ul>{p.focus.map((f) => <li>{L(f, focusTe[f] ?? f)}</li>)}</ul>
+              {p.din.verified && <p class="mono small muted">DIN {p.din.value}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('Offices', 'కార్యాలయాలు')} title={L('Five desks, two states.', 'ఐదు కార్యాలయాలు, రెండు రాష్ట్రాలు.')} lead={L("Regional teams do the surveys, the DISCOM follow-ups and the service visits, so you're never waiting on a van from Hyderabad.", 'సర్వేలు, DISCOM ఫాలో-అప్‌లు, సర్వీస్ విజిట్‌లు ప్రాంతీయ టీమ్‌లే చేస్తాయి — హైదరాబాద్ నుంచి వ్యాన్ కోసం ఎదురుచూడాల్సిన అవసరం లేదు.')} />
+      <div class="scroll">
+        <table class="t">
+          <thead><tr><th>{L('Office', 'కార్యాలయం')}</th><th>{L('State', 'రాష్ట్రం')}</th><th>DISCOM</th><th>{L('Serves', 'సేవా ప్రాంతం')}</th></tr></thead>
+          <tbody>{branches.map((b) => <tr><td><b>{L(b.name, b.te)}</b>{b.address && <><br /><span class="small muted">{b.address}</span></>}</td><td>{b.state}</td><td class="mono">{b.discom}</td><td>{L(b.serves, servesTe[b.serves] ?? b.serves)}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <dl class="kv facts">
+        <div><dt>{L('Legal name', 'చట్టపరమైన పేరు')}</dt><dd>{company.legalName}</dd></div>
+        <div><dt>CIN</dt><dd>{company.cin}</dd></div>
+        <div><dt>TAN</dt><dd>{company.tan}</dd></div>
+        <div><dt>{L('Group', 'గ్రూప్')}</dt><dd>{company.group}</dd></div>
+        <div><dt>{L('Modules', 'ప్యానెళ్లు')}</dt><dd>{L(company.oem, 'వారీ ఛానల్ భాగస్వామి')}</dd></div>
+      </dl>
+    </div>
+  </section>
+</Base>
+<style>
+  .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px; }
+  .person { display: grid; grid-template-columns: 120px 1fr; overflow: hidden; }
+  .portrait { background: var(--navy); color: #f4efe6; display: grid; place-items: center; min-height: 160px; }
+  .portrait span { font: 600 2.2rem var(--f-display); letter-spacing: -.04em; }
+  .body { padding: 22px; display: grid; gap: 8px; align-content: start; }
+  .role { color: var(--sun); font-weight: 600; }
+  ul { padding-left: 1.1em; color: var(--ink-2); }
+  .scroll { overflow-x: auto; }
+  .t { width: 100%; border-collapse: collapse; min-width: 640px; }
+  .t th { text-align: left; font: 650 .72rem var(--f-sans); font-stretch: 78%; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 10px 8px; border-bottom: 1.5px solid var(--ink); }
+  :lang(te) .t th { font-family: var(--f-te); text-transform: none; letter-spacing: 0; font-size: .82rem; }
+  .t td { padding: 14px 8px; border-bottom: 1px dashed var(--rule-2); vertical-align: top; }
+  .facts { margin-top: 40px; max-width: 640px; }
+  @media (max-width: 520px) { .person { grid-template-columns: 1fr; } .portrait { min-height: 90px; } }
+</style>

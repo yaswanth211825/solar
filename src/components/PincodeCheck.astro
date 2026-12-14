@@ -1,0 +1,52 @@
+---
+/** Which rules apply to me? Pincode → state, DISCOM, branch and subsidy rate. */
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<form class="pc card" data-pc>
+  <label class="field"><span>{L('Your pincode', 'మీ పిన్‌కోడ్')}</span><input class="input mono" name="pin" inputmode="numeric" maxlength="6" value="500038" autocomplete="postal-code" /></label>
+  <dl class="kv" aria-live="polite">
+    <div><dt>{L('Area', 'ప్రాంతం')}</dt><dd data-v="town">—</dd></div>
+    <div><dt>DISCOM</dt><dd data-v="discom">—</dd></div>
+    <div><dt>{L('Nearest Varna office', 'దగ్గరలోని వర్ణ కార్యాలయం')}</dt><dd data-v="branch">—</dd></div>
+    <div><dt>{L('Home subsidy rate', 'ఇంటి సబ్సిడీ రేటు')}</dt><dd data-v="rate">—</dd></div>
+    <div class="total"><dt>{L('Max for 3 kW+', '3 kW+ కి గరిష్ఠం')}</dt><dd class="good" data-v="cap">—</dd></div>
+  </dl>
+  <div class="try small"><span class="muted">{L('Try:', 'ప్రయత్నించండి:')}</span>
+    {['500038', '530001', '516329', '504001', '781001'].map((p) => <button type="button" data-try={p} class="mono">{p}</button>)}
+  </div>
+</form>
+<script>
+  import { resolvePincode, homeSubsidy, inr } from '../lib/calc';
+  import { trClient } from '../i18n';
+  function bind() {
+    const f = document.querySelector<HTMLFormElement>('[data-pc]');
+    if (!f || f.dataset.bound) return;
+    f.dataset.bound = '1';
+    f.addEventListener('submit', (e) => e.preventDefault());
+    const pin = f.elements.namedItem('pin') as HTMLInputElement;
+    const v = (k: string) => f.querySelector<HTMLElement>(`[data-v="${k}"]`)!;
+    const render = () => {
+      pin.value = pin.value.replace(/\D/g, '').slice(0, 6);
+      const p = resolvePincode(pin.value);
+      const s = homeSubsidy(3, p.special);
+      v('town').textContent = `${p.town}, ${p.state}`;
+      v('discom').textContent = p.discom;
+      v('branch').textContent = trClient()(p.branch.name, p.branch.te);
+      v('rate').textContent = trClient()(`${inr(s.rate.tier1)}/kW · ${inr(s.rate.tier2)} 3rd kW`, `${inr(s.rate.tier1)}/kW · 3వ kWకు ${inr(s.rate.tier2)}`);
+      v('cap').textContent = inr(s.cap);
+    };
+    pin.addEventListener('input', render);
+    f.querySelectorAll<HTMLButtonElement>('[data-try]').forEach((b) => b.addEventListener('click', () => { pin.value = b.dataset.try!; render(); }));
+    render();
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+<style>
+  .pc { padding: 22px; display: grid; gap: 16px; }
+  .good { color: var(--good); }
+  .try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .try button { border: 1px solid var(--rule-2); background: none; border-radius: 999px; padding: 4px 10px; cursor: pointer; font-size: .8rem; }
+  .try button:hover { border-color: var(--sun); }
+</style>

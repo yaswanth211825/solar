@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import ShadowTracker from '../../components/ShadowTracker.astro';
+import Wire from '../../components/Wire.astro';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const L = tr(langOf(Astro.url.pathname));
+---
+<Base title={L('How we engineer', 'మా ఇంజనీరింగ్ విధానం')} description={L('How Varna Solar designs rooftop and ground-mounted systems: shadow studies, structural checks, string design, DISCOM approvals and after-sales service.', 'వర్ణ సోలార్ రూఫ్‌టాప్, గ్రౌండ్-మౌంటెడ్ సిస్టమ్‌లను ఎలా డిజైన్ చేస్తుంది: నీడ పరిశీలన, నిర్మాణ తనిఖీ, స్ట్రింగ్ డిజైన్, DISCOM అనుమతులు, అమ్మకం తర్వాత సేవ.')}>
+  <PageIntro kicker={L('How we engineer', 'మా ఇంజనీరింగ్')} title={L('One overhead tank can <em>drag down</em> a whole string.', 'ఒక్క వాటర్ ట్యాంక్ <em>మొత్తం స్ట్రింగ్‌ను</em> తగ్గిస్తుంది.')} lead={L('Most installers write “shadow analysis” in a bullet point. Here is what it actually means — move the sun and see.', 'చాలా మంది “నీడ పరిశీలన” అని ఒక్క వాక్యం రాస్తారు. దాని అసలు అర్థం ఇదీ — సూర్యుడిని కదిలించి చూడండి.')} />
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Shadow study', 'నీడ పరిశీలన')} title={L('Winter afternoons are where it goes wrong.', 'చలికాలం మధ్యాహ్నాలే తప్పు జరిగే సమయం.')} lead={L('In December the sun stays low over Hyderabad and shadows stretch. Panels wired in series behave like a garden hose — pinch one and the whole line slows. We move panels, raise the structure, split strings or add optimisers before anything is drilled.', 'డిసెంబర్‌లో హైదరాబాద్‌పై సూర్యుడు తక్కువ ఎత్తులో ఉంటాడు, నీడలు పొడవవుతాయి. సిరీస్‌లో కలిపిన ప్యానెళ్లు గార్డెన్ పైపు లాంటివి — ఒక చోట నొక్కితే మొత్తం ప్రవాహం తగ్గుతుంది. డ్రిల్లింగ్‌కు ముందే ప్యానెళ్లు జరుపుతాం, స్ట్రక్చర్ ఎత్తు పెంచుతాం, స్ట్రింగ్‌లు విడదీస్తాం లేదా ఆప్టిమైజర్లు పెడతాం.')} />
+      <ShadowTracker />
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('From first call to lifetime care', 'మొదటి కాల్ నుంచి జీవితకాల సేవ వరకు')} title={L('Eight steps, in order.', 'ఎనిమిది దశలు, క్రమంగా.')} lead={L('Nothing skipped, nothing hidden. Each step says who does it.', 'ఏదీ దాటవేయం, ఏదీ దాచం. ప్రతి దశ ఎవరు చేస్తారో రాసి ఉంది.')} />
+      <Wire steps={[
+        { who: 'you', title: L('Free consultation', 'ఉచిత సంప్రదింపు'), body: L('Share a recent bill. We read your consumption pattern, sanctioned load and DISCOM category.', 'ఇటీవలి బిల్లు పంపండి. మీ వినియోగం, మంజూరైన లోడ్, DISCOM కేటగిరీ చదువుతాం.') },
+        { who: 'varna', title: L('Site survey', 'సైట్ సర్వే'), body: L('Roof walk with a compass and inclinometer: shade, structure, parapet height, cable route and inverter location.', 'దిక్సూచి, ఇన్‌క్లినోమీటర్‌తో పైకప్పు పరిశీలన: నీడ, నిర్మాణం, పిట్టగోడ ఎత్తు, కేబుల్ దారి, ఇన్వర్టర్ స్థలం.') },
+        { who: 'varna', title: L('Design', 'డిజైన్'), body: L('Array layout, string design, inverter sizing and cable-loss calculation, using ALMM-listed modules.', 'ALMM జాబితా ప్యానెళ్లతో అమరిక, స్ట్రింగ్ డిజైన్, ఇన్వర్టర్ సైజు, కేబుల్ నష్టాల లెక్క.') },
+        { who: 'varna', title: L('Proposal and payback', 'ప్రతిపాదన, తిరిగి రాబడి'), body: L('A fixed price with every component named, the subsidy you qualify for and a payback you can check.', 'ప్రతి భాగం పేరుతో స్థిర ధర, మీకు వచ్చే సబ్సిడీ, మీరు సరిచూసుకోగల రాబడి లెక్క.') },
+        { who: 'varna', title: L('Installation', 'ఇన్‌స్టలేషన్'), body: L('Galvanised mounting, DC and AC protection, earthing and lightning arrestor — installed by our own crew.', 'గాల్వనైజ్డ్ మౌంటింగ్, DC/AC రక్షణ, ఎర్తింగ్, లైట్నింగ్ అరెస్టర్ — మా సొంత సిబ్బందితో.') },
+        { who: 'varna', title: L('Testing and commissioning', 'పరీక్షలు, కమిషనింగ్'), body: L('String voltage and insulation tests, inverter settings and a handover walk-through.', 'స్ట్రింగ్ వోల్టేజ్, ఇన్సులేషన్ పరీక్షలు, ఇన్వర్టర్ సెట్టింగ్‌లు, అప్పగింత వివరణ.') },
+        { who: 'discom', title: L('Net metering', 'నెట్ మీటరింగ్'), body: L('DISCOM inspection and bi-directional meter. We handle the paperwork and the follow-up.', 'DISCOM తనిఖీ, ద్వి-దిశ మీటర్. పత్రాలు, ఫాలో-అప్ మేమే చూసుకుంటాం.') },
+        { who: 'varna', title: L('Service', 'సేవ'), body: L('Monitoring set-up, cleaning guidance and annual maintenance. Module and inverter warranties are registered in your name.', 'పర్యవేక్షణ ఏర్పాటు, శుభ్రపరిచే సూచనలు, వార్షిక నిర్వహణ. ప్యానెల్, ఇన్వర్టర్ వారంటీలు మీ పేరుపై నమోదు.') },
+      ]} />
+    </div>
+  </section>
+</Base>

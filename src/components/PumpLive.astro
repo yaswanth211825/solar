@@ -1,0 +1,348 @@
+---
+/**
+ * A solar pump, running on today's real sun over Hyderabad.
+ * Panels → controller → submersible pump in the borewell → riser → delivery pipe → tank → channel → crops.
+ * Flow follows irradiance (Open-Meteo, or clear-sky when offline): DC drives wake near 150 W/m².
+ * Flow figures are indicative for ~30–50 m head and say so.
+ */
+import { langOf, tr } from '../i18n';
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const L = tr(langOf(Astro.url.pathname));
+---
+<figure class:list={['pl card', { compact }]} data-pl data-hp="5">
+  <div class="screen">
+    <canvas data-pl-canvas aria-hidden="true"></canvas>
+    <div class="hud">
+      <span class="led" data-pl-led></span>
+      <b data-pl-lpm>0</b><small>{L('litres / min', 'లీటర్లు / నిమిషం')}</small>
+    </div>
+  </div>
+  <figcaption class="cap">
+    <p class="state" data-pl-state aria-live="polite">—</p>
+    <div class="controls">
+      <label class="field">
+        <span class="row"><span data-pl-mode>{L('Live sun, Hyderabad', 'ప్రత్యక్ష ఎండ, హైదరాబాద్')}</span><b class="mono" data-pl-time>--:--</b></span>
+        <input type="range" min="5.5" max="19" step="0.05" value="12" data-pl-hour aria-label={L('Move through today', 'ఈ రోజులో సమయం మార్చండి')} />
+      </label>
+      <button type="button" class="live-btn" data-pl-live hidden>{L('Back to live', 'ప్రత్యక్షానికి')}</button>
+    </div>
+    <p class="fine">{L('Indicative flow for a DC solar pump of the size picked, at 30–50 m head; your borewell yield and depth decide the real figure.', 'సుమారు ప్రవాహం — ఎంచుకున్న సైజు DC సోలార్ పంపుకు, 30–50 మీ. లోతులో. మీ బోరు నీటి లభ్యత, లోతును బట్టి అసలు విలువ మారుతుంది.')}</p>
+  </figcaption>
+</figure>
+
+<script>
+  import { istNow, riseSet, sunAt } from '../lib/solar';
+  import { weatherNow } from '../lib/weather';
+  import { ghiAt } from '../lib/pv';
+  import { fmtHour } from '../data/day';
+  import { trClient } from '../i18n';
+
+  const MAX_LPM: Record<string, number> = { '3': 150, '5': 250, '7.5': 380, '10': 500 };
+  type Drop = { x: number; y: number; vx: number; vy: number; r: number; life: number; splash?: boolean };
+  type Ring = { x: number; r: number; a: number };
+
+  let cleanup: (() => void) | null = null;
+  function bind() {
+    cleanup?.(); cleanup = null;
+    const fig = document.querySelector<HTMLElement>('[data-pl]');
+    if (!fig) return;
+    const L = trClient();
+    const cv = fig.querySelector<HTMLCanvasElement>('[data-pl-canvas]')!;
+    const ctx = cv.getContext('2d')!;
+    const hourIn = fig.querySelector<HTMLInputElement>('[data-pl-hour]')!;
+    const liveBtn = fig.querySelector<HTMLButtonElement>('[data-pl-live]')!;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const VW = 720, VH = 360;
+    let scale = 1;
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round((r.width * VH / VW) * dpr);
+      scale = cv.width / VW;
+    };
+    resize();
+
+    let userHour: number | null = null;
+    let flow = 0;        // 0..1 smoothed
+    let front = 0;       // how far water has run down the channel, 0..1
+    let wet = 0;         // how green the crops are, 0..1
+    let t = 0, last = performance.now(), raf = 0, visible = false;
+    let spin = 0;
+    const drops: Drop[] = [], rings: Ring[] = [];
+    const hp = () => fig.dataset.hp || '5';
+
+    // fixed geometry (logical px)
+    const G = 222;                 // ground line
+    const bore = { x: 318, w: 26 };
+    const pipeY = 150, outX = 432; // delivery outlet
+    const tank = { x0: 452, x1: 566, top: 214, bot: 262 };
+    const surf = tank.top + 8;
+
+    const target = () => {
+      const { dateStr, hour } = istNow();
+      const h = userHour ?? hour;
+      const { ghi } = ghiAt(h, dateStr, weatherNow());
+      const f = ghi < 150 ? 0 : Math.min(1, (ghi - 150) / 650);
+      return { h, ghi, f, dateStr };
+    };
+
+    const draw = (dt: number) => {
+      const { h, ghi, f, dateStr } = target();
+      flow += (f - flow) * Math.min(1, dt * 1.6);
+      const running = flow > 0.02;
+      front = running ? Math.min(1, front + dt * (0.12 + flow * 0.35)) : Math.max(0, front - dt * 0.05);
+      wet = Math.max(0, Math.min(1, wet + (front > 0.6 ? dt * 0.08 : -dt * 0.01)));
+      spin += dt * flow * 28;
+      t += dt;
+      const dark = document.documentElement.dataset.theme === 'dark';
+      const { alt } = sunAt(h, dateStr);
+      const day = Math.max(0, Math.min(1, (alt + 4) / 30));
+
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      // sky
+      const sky = ctx.createLinearGradient(0, 0, 0, G);
+      sky.addColorStop(0, `rgb(${Math.round(20 + 120 * day)},${Math.round(26 + 150 * day)},${Math.round(44 + 180 * day)})`);
+      sky.addColorStop(1, `rgb(${Math.round(40 + 200 * day)},${Math.round(40 + 190 * day)},${Math.round(56 + 160 * day)})`);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, G);
+      // sun
+      const { rise, set } = riseSet(dateStr);
+      const k = Math.max(0, Math.min(1, (h - rise) / (set - rise)));
+      const sx = 60 + k * 600, sy = G - 20 - Math.sin(k * Math.PI) * 170;
+      if (alt > -2) {
+        const halo = ctx.createRadialGradient(sx, sy, 2, sx, sy, 60);
+        halo.addColorStop(0, 'rgba(255,240,200,.95)'); halo.addColorStop(.2, 'rgba(255,210,130,.45)'); halo.addColorStop(1, 'rgba(255,200,120,0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sx, sy, 60, 0, 7); ctx.fill();
+      }
+      // distant palms / bund line
+      ctx.fillStyle = dark || day < .3 ? '#141a14' : '#3d5a33';
+      ctx.beginPath(); ctx.moveTo(0, G);
+      for (let x = 0; x <= VW; x += 24) ctx.lineTo(x, G - 10 - 6 * Math.sin(x * 0.05) - (x % 96 === 0 ? 18 : 0));
+      ctx.lineTo(VW, G); ctx.fill();
+      // ground + soil cutaway
+      const soil = ctx.createLinearGradient(0, G, 0, VH);
+      soil.addColorStop(0, day > .3 ? '#8a5a3a' : '#3a281c'); soil.addColorStop(1, day > .3 ? '#5b3a26' : '#24180f');
+      ctx.fillStyle = soil; ctx.fillRect(0, G, VW, VH - G);
+      // groundwater
+      const gw = 318;
+      ctx.fillStyle = 'rgba(70,130,190,.55)'; ctx.fillRect(0, gw, VW, VH - gw);
+      ctx.strokeStyle = 'rgba(150,200,240,.6)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = 0; x <= VW; x += 6) ctx.lineTo(x, gw + Math.sin(x * 0.06 + t * 1.2) * 1.2); ctx.stroke();
+
+      // field: furrows + crops on the right, greening as water arrives
+      const cropC = (i: number) => {
+        const reached = front > 0.55 + (i % 7) * 0.06 ? 1 : 0;
+        const g = wet * reached;
+        return `rgb(${Math.round(120 - 70 * g)},${Math.round(120 + 50 * g)},${Math.round(60 - 10 * g)})`;
+      };
+      for (let r = 0; r < 4; r++) {
+        const y = G + 6 + r * 9;
+        ctx.strokeStyle = 'rgba(40,24,14,.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(586 - r * 6, y); ctx.lineTo(VW, y); ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+          const x = 596 - r * 6 + i * 11 + (r % 2) * 5, sway = Math.sin(t * 1.6 + i * 0.7 + r) * (1.2 + wet);
+          ctx.strokeStyle = cropC(i + r * 3); ctx.lineWidth = 1.6;
+          for (const a of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + a * 4 + sway * .5, y - 7, x + a * 7 + sway, y - 12 - r * .5); ctx.stroke(); }
+        }
+      }
+
+      // panels on a stand
+      ctx.strokeStyle = '#7d848c'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(130, G); ctx.lineTo(130, 150); ctx.moveTo(110, G); ctx.lineTo(130, 168); ctx.moveTo(150, G); ctx.lineTo(130, 168); ctx.stroke();
+      const pv = [[44, 112], [212, 92], [228, 150], [58, 172]];
+      ctx.fillStyle = '#16264f'; ctx.strokeStyle = '#c9ced6'; ctx.lineWidth = 2;
+      ctx.beginPath(); pv.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(150,180,240,.35)'; ctx.lineWidth = 1;
+      for (let i = 1; i < 6; i++) { const u = i / 6; ctx.beginPath(); ctx.moveTo(44 + 168 * u, 112 - 20 * u); ctx.lineTo(58 + 170 * u, 172 - 22 * u); ctx.stroke(); }
+      for (let j = 1; j < 3; j++) { const v = j / 3; ctx.beginPath(); ctx.moveTo(44 + 14 * v, 112 + 60 * v); ctx.lineTo(212 + 16 * v, 92 + 58 * v); ctx.stroke(); }
+      // glint that slides with the sun
+      if (alt > 0) {
+        const gx = 44 + k * 170;
+        const gl = ctx.createLinearGradient(gx - 30, 0, gx + 30, 0);
+        gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.5, `rgba(255,246,220,${0.15 + 0.35 * day})`); gl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.save(); ctx.beginPath(); pv.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = gl; ctx.fillRect(gx - 30, 80, 60, 100); ctx.restore();
+      }
+      // DC cable → controller → down the bore
+      ctx.strokeStyle = '#b85a1b'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(220, 140); ctx.lineTo(262, 140); ctx.lineTo(262, 168); ctx.stroke();
+      ctx.fillStyle = dark ? '#d5d0c4' : '#e9e4d8'; ctx.strokeStyle = '#5b554b'; ctx.lineWidth = 1.5;
+      ctx.fillRect(248, 168, 30, 40); ctx.strokeRect(248, 168, 30, 40);
+      ctx.fillStyle = running ? (flow > .2 ? '#2fd07a' : '#f6b440') : '#7a3a2a';
+      ctx.beginPath(); ctx.arc(263, 180, 3.2, 0, 7); ctx.fill();
+      if (running) { ctx.fillStyle = 'rgba(47,208,122,.25)'; ctx.beginPath(); ctx.arc(263, 180, 7 + Math.sin(t * 6), 0, 7); ctx.fill(); }
+      ctx.strokeStyle = '#b85a1b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(278, 196); ctx.lineTo(bore.x + 4, 196); ctx.lineTo(bore.x + 4, 300); ctx.stroke();
+
+      // borewell casing (cut away)
+      ctx.fillStyle = 'rgba(20,16,12,.55)'; ctx.fillRect(bore.x, G, bore.w, VH - G);
+      ctx.strokeStyle = '#9aa1a8'; ctx.lineWidth = 2; ctx.strokeRect(bore.x, G - 8, bore.w, VH - G + 10);
+      // submersible pump + spinning impeller
+      const py = 316;
+      ctx.fillStyle = '#c4c9cf'; ctx.fillRect(bore.x + 5, py - 6, bore.w - 10, 30);
+      ctx.save(); ctx.translate(bore.x + bore.w / 2, py + 9); ctx.rotate(spin);
+      ctx.strokeStyle = '#2b6d4f'; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(4, -3, 7, -1); ctx.stroke(); }
+      ctx.restore();
+      // riser pipe inside the casing: water moving up
+      const rx = bore.x + bore.w / 2;
+      ctx.strokeStyle = '#d8dde2'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(rx, py - 6); ctx.lineTo(rx, pipeY); ctx.lineTo(outX, pipeY); ctx.stroke();
+      if (running) {
+        ctx.save(); ctx.setLineDash([6, 8]); ctx.lineDashOffset = t * (40 + 160 * flow);
+        ctx.strokeStyle = `rgba(80,160,235,${0.5 + flow * 0.5})`; ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(rx, py - 6); ctx.lineTo(rx, pipeY); ctx.lineTo(outX, pipeY); ctx.stroke(); ctx.restore();
+      }
+      // pipe joints + outlet lip
+      ctx.fillStyle = '#9aa1a8';
+      ctx.fillRect(rx - 6, pipeY - 6, 12, 12); ctx.fillRect(outX - 4, pipeY - 7, 6, 14);
+
+      // tank (cement, sunk into the ground)
+      ctx.fillStyle = dark ? '#6e6a62' : '#b9b2a4'; ctx.fillRect(tank.x0 - 6, tank.top - 4, tank.x1 - tank.x0 + 12, tank.bot - tank.top + 4);
+      const wFill = ctx.createLinearGradient(0, surf, 0, tank.bot);
+      wFill.addColorStop(0, 'rgba(110,175,225,.95)'); wFill.addColorStop(1, 'rgba(40,95,150,.95)');
+      ctx.fillStyle = wFill;
+      ctx.beginPath(); ctx.moveTo(tank.x0, tank.bot);
+      for (let x = tank.x0; x <= tank.x1; x += 3) {
+        const near = Math.exp(-((x - 482) ** 2) / 300) * flow;
+        ctx.lineTo(x, surf + Math.sin(x * 0.18 + t * 3) * (0.8 + flow * 1.2) + Math.sin(x * 0.5 - t * 9) * near * 2.2);
+      }
+      ctx.lineTo(tank.x1, tank.bot); ctx.closePath(); ctx.fill();
+      // overflow lip + channel to the field
+      const ch = (u: number) => ({ x: tank.x1 + u * (VW - tank.x1), y: surf + 4 + u * 14 });
+      ctx.strokeStyle = '#5a3a24'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ch(0).x, ch(0).y); ctx.lineTo(ch(1).x, ch(1).y); ctx.stroke();
+      if (front > 0.01) {
+        const end = ch(front);
+        ctx.strokeStyle = `rgba(90,160,220,${0.55 + 0.4 * Math.min(1, flow * 2 + .2)})`; ctx.lineWidth = 5.5;
+        ctx.beginPath(); ctx.moveTo(ch(0).x, ch(0).y); ctx.lineTo(end.x, end.y); ctx.stroke();
+        ctx.save(); ctx.setLineDash([3, 10]); ctx.lineDashOffset = -t * (20 + 80 * flow);
+        ctx.strokeStyle = 'rgba(225,245,255,.8)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(ch(0).x, ch(0).y - 1); ctx.lineTo(end.x, end.y - 1); ctx.stroke(); ctx.restore();
+      }
+      ctx.lineCap = 'butt';
+
+      // the falling stream: a jet that leaves the outlet and falls under gravity
+      if (running) {
+        const v = 40 + 70 * Math.sqrt(flow), g = 520;
+        const landT = (-v * 0 + Math.sqrt(2 * g * (surf - pipeY))) / g; // vy0 = 0
+        const pts: [number, number][] = [];
+        for (let i = 0; i <= 16; i++) { const s = (landT * i) / 16; pts.push([outX + 2 + v * s, pipeY + 0.5 * g * s * s]); }
+        const width = 2 + 7 * Math.sqrt(flow);
+        for (let layer = 0; layer < 3; layer++) {
+          ctx.beginPath();
+          pts.forEach(([x, y], i) => {
+            const wob = Math.sin(i * 1.3 + t * (14 + layer * 5)) * (0.6 + i * 0.06) * (layer + 1) * 0.5;
+            i ? ctx.lineTo(x + wob, y) : ctx.moveTo(x, y);
+          });
+          ctx.strokeStyle = layer === 0 ? 'rgba(70,140,210,.85)' : layer === 1 ? 'rgba(140,200,245,.55)' : 'rgba(235,248,255,.6)';
+          ctx.lineWidth = width * (layer === 0 ? 1 : layer === 1 ? .6 : .22);
+          ctx.lineCap = 'round'; ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        const [lx] = pts[pts.length - 1];
+        // spray: droplets peel off the jet; splash at the surface
+        if (!reduced) {
+          const n = Math.round(flow * 5 + Math.random() * flow * 3);
+          for (let i = 0; i < n; i++) {
+            const s = Math.random() * landT, x = outX + v * s, y = pipeY + .5 * g * s * s;
+            drops.push({ x, y, vx: v * (0.85 + Math.random() * .3), vy: g * s * (0.9 + Math.random() * .2), r: .8 + Math.random() * 1.4, life: 1 });
+          }
+          if (Math.random() < flow * 1.4) for (let i = 0; i < 3; i++) drops.push({ x: lx + (Math.random() - .5) * 8, y: surf, vx: (Math.random() - .3) * 70, vy: -60 - Math.random() * 110 * flow, r: .7 + Math.random() * 1.2, life: 1, splash: true });
+          if (Math.random() < 0.18 + flow * .25) rings.push({ x: lx + (Math.random() - .5) * 10, r: 2, a: .7 });
+        }
+        // foam where the jet lands
+        ctx.fillStyle = 'rgba(240,250,255,.75)';
+        for (let i = 0; i < 6 + flow * 10; i++) { ctx.beginPath(); ctx.arc(lx + (Math.random() - .5) * 18 * (0.4 + flow), surf + Math.random() * 3, Math.random() * 2 + .5, 0, 7); ctx.fill(); }
+      }
+      // droplets
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        d.vy += 520 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt * 1.5;
+        if ((d.y > surf && d.vy > 0 && d.x > tank.x0 && d.x < tank.x1) || d.life <= 0 || d.y > VH) { drops.splice(i, 1); continue; }
+        ctx.fillStyle = `rgba(200,230,255,${Math.max(0, d.life) * .9})`;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill();
+      }
+      if (drops.length > 260) drops.splice(0, drops.length - 260);
+      // ripples
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.r += dt * 26; r.a -= dt * .7;
+        if (r.a <= 0) { rings.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(230,245,255,${r.a})`; ctx.lineWidth = 1;
+        ctx.save(); ctx.beginPath(); ctx.rect(tank.x0, surf - 4, tank.x1 - tank.x0, 10); ctx.clip();
+        ctx.beginPath(); ctx.ellipse(r.x, surf + 1, r.r, r.r * .25, 0, 0, 7); ctx.stroke(); ctx.restore();
+      }
+      // tank front wall over the water
+      ctx.fillStyle = dark ? '#57534c' : '#a49c8d'; ctx.fillRect(tank.x0 - 6, tank.bot - 2, tank.x1 - tank.x0 + 12, 6);
+
+      // labels
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '600 11px "Instrument Sans Variable", "Anek Telugu Variable", system-ui';
+      ctx.fillText(`${hp()} HP ${L('SUBMERSIBLE', 'సబ్‌మెర్సిబుల్')}`, bore.x + bore.w + 8, py + 8);
+      ctx.fillText(L('GROUNDWATER', 'భూగర్భ జలం'), 16, VH - 12);
+
+      // readouts
+      const lpm = Math.round(flow * MAX_LPM[hp()]);
+      fig.querySelector('[data-pl-lpm]')!.textContent = String(lpm);
+      fig.querySelector<HTMLElement>('[data-pl-led]')!.dataset.on = running ? 'true' : 'false';
+      fig.querySelector('[data-pl-time]')!.textContent = `${fmtHour(h)} IST`;
+      if (userHour === null) hourIn.value = String(Math.max(5.5, Math.min(19, h)));
+      const st = fig.querySelector<HTMLElement>('[data-pl-state]')!;
+      if (ghi < 150) {
+        st.textContent = alt <= 0
+          ? L(`Pump resting. Water starts again after sunrise, around ${fmtHour(rise + 1)}.`, `పంపు విశ్రాంతిలో. సూర్యోదయం తర్వాత సుమారు ${fmtHour(rise + 1)}కి మళ్లీ మొదలవుతుంది.`)
+          : L(`Waking up: ${Math.round(ghi)} W/m². The drive starts near 150 W/m².`, `మేల్కొంటోంది: ${Math.round(ghi)} W/m². సుమారు 150 W/m² వద్ద పంపు మొదలవుతుంది.`);
+      } else {
+        st.textContent = L(`${Math.round(ghi)} W/m² of sun → ${lpm} litres a minute into the field.`, `${Math.round(ghi)} W/m² ఎండ → నిమిషానికి ${lpm} లీటర్లు పొలంలోకి.`);
+      }
+    };
+
+    const loop = (now: number) => {
+      raf = 0;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      draw(dt);
+      if (visible && !document.hidden) raf = requestAnimationFrame(loop);
+    };
+    const start = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }, { rootMargin: '100px' });
+    io.observe(cv);
+    const ro = new ResizeObserver(() => { resize(); draw(0); });
+    ro.observe(cv);
+    hourIn.addEventListener('input', () => {
+      userHour = +hourIn.value; liveBtn.hidden = false;
+      fig.querySelector('[data-pl-mode]')!.textContent = L('Today, at another hour', 'ఈ రోజు, వేరే సమయం');
+    });
+    liveBtn.addEventListener('click', () => {
+      userHour = null; liveBtn.hidden = true;
+      fig.querySelector('[data-pl-mode]')!.textContent = L('Live sun, Hyderabad', 'ప్రత్యక్ష ఎండ, హైదరాబాద్');
+    });
+    const onHp = (e: Event) => { fig.dataset.hp = (e as CustomEvent<string>).detail; };
+    document.addEventListener('pump:hp', onHp);
+    // If it is night when someone arrives, show the pump at mid-morning so they see it working,
+    // with a clear way back to the live state.
+    const now = istNow();
+    const { alt } = sunAt(now.hour, now.dateStr);
+    if (alt < 8) { userHour = 10.5; liveBtn.hidden = false; fig.querySelector('[data-pl-mode]')!.textContent = L('Today at 10:30 (it’s dark now)', 'ఈ రోజు 10:30కి (ఇప్పుడు చీకటి)'); flow = 0; }
+    draw(0);
+    cleanup = () => { io.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); document.removeEventListener('pump:hp', onHp); };
+  }
+  document.addEventListener('astro:page-load', bind);
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = null; });
+</script>
+
+<style>
+  .pl { padding: 8px; display: grid; gap: 0; margin: 0; }
+  .screen { position: relative; border-radius: calc(var(--r) - 2px); overflow: hidden; }
+  canvas { width: 100%; aspect-ratio: 2 / 1; display: block; }
+  .hud { position: absolute; right: 12px; top: 12px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 8px; padding: 10px 14px; border-radius: 12px; background: rgba(10,14,22,.62); color: #eaf4ff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .hud b { font: 600 clamp(1.4rem, 1rem + 1.6vw, 2.2rem)/1 var(--f-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .hud small { grid-column: 2; font-size: .7rem; opacity: .75; }
+  .led { grid-row: span 2; width: 10px; height: 10px; border-radius: 50%; background: #7a3a2a; }
+  .led[data-on='true'] { background: #2fd07a; box-shadow: 0 0 10px #2fd07a; }
+  .cap { padding: 14px 10px 8px; display: grid; gap: 12px; }
+  .state { font-weight: 600; min-height: 1.5em; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+  .controls .field { flex: 1 1 260px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; }
+  .live-btn { border: 1px solid var(--rule-2); background: none; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .fine { font-size: .78rem; color: var(--ink-3); }
+  .compact .fine { display: none; }
+</style>

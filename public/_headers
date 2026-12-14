@@ -1,0 +1,14 @@
+# Security headers (Cloudflare Pages / Netlify format). Mirror these on any other host.
+# script-src: only our own bundles + the one first-visit loader check in Base.astro (hash below).
+# If you edit that inline script, rebuild and update the hash (see README).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-mNX3pR5u59ZW2M4tyAhmjctsBamLJQe1h2YM9OfcMb0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.open-meteo.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  X-Frame-Options: DENY
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

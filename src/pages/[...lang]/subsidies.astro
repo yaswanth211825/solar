@@ -1,0 +1,81 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import PincodeCheck from '../../components/PincodeCheck.astro';
+import { pmSuryaGhar, sources, RULES_VERIFIED } from '../../data/rules';
+import { langOf, tr, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const inr = (n: number) => '₹' + n.toLocaleString('en-IN');
+const S = pmSuryaGhar.standard, X = pmSuryaGhar.special;
+const te: Record<string, [string, string]> = {
+  'PM Surya Ghar — homes': ['PM సూర్య ఘర్ — ఇళ్లు', 'మొదటి 2 kWకు kWకు ₹30,000, 3వ kWకు ₹18,000, గరిష్ఠం ₹78,000. తనిఖీ తర్వాత భారత ప్రభుత్వం వినియోగదారుడికి చెల్లిస్తుంది.'],
+  'Special-category states (incl. Assam & the North-East)': ['ప్రత్యేక కేటగిరీ రాష్ట్రాలు (అస్సాం, ఈశాన్యం సహా)', 'మొదటి 2 kWకు kWకు ₹33,000, 3వ kWకు ₹19,800, గరిష్ఠం ₹85,800. హౌసింగ్ సొసైటీలకు kWకు ₹19,800.'],
+  'Housing societies / RWAs': ['హౌసింగ్ సొసైటీలు / RWAలు', 'కామన్ సౌకర్యాలకు kWకు ₹18,000 — ఇంటికి 3 kW వరకు, మొత్తం 500 kW వరకు (నివాసితుల సొంత సిస్టమ్‌లతో కలిపి).'],
+  'PM-KUSUM — farms': ['PM-KUSUM — పొలాలు', 'దరఖాస్తులు రాష్ట్ర సంస్థ ద్వారా (తెలంగాణలో TGREDCO, ఆంధ్రప్రదేశ్‌లో NREDCAP). 31 డిసెంబర్ 2025 లోపు PPA/LoA వచ్చిన ప్రాజెక్టులకు గడువు 31 మార్చి 2027 వరకు. KUSUM 2.0 ప్రతిపాదన మాత్రమే.'],
+  'Business & industry': ['వ్యాపారం & పరిశ్రమ', 'PM సూర్య ఘర్ సబ్సిడీ లేదు. 40% WDV వేగవంతమైన తరుగుదల (180 రోజుల కంటే తక్కువ వాడితే మొదటి ఏడాది 20%), సోలార్ సిస్టమ్‌లపై 5% GST. మీ CAతో నిర్ధారించుకోండి.'],
+  'Telangana & Andhra Pradesh tariffs, FY 2026–27': ['తెలంగాణ & ఆంధ్రప్రదేశ్ టారిఫ్‌లు, FY 2026–27', 'TGSPDCL / TGNPDCL LT-I గృహ స్లాబ్‌లు (TGERC ఉత్తర్వు, మార్చి 2026), APEPDCL / APSPDCL / APCPDCL కేటగిరీ I(A) స్లాబ్‌లు — మీ బిల్లు నుంచి యూనిట్లు అంచనా వేయడానికి మాత్రమే.'],
+};
+---
+<Base title={L('Subsidies & rules', 'సబ్సిడీలు & నియమాలు')} description={L('PM Surya Ghar, PM-KUSUM and commercial solar rules for Telangana, Andhra Pradesh and Assam, with sources and the date we last verified them.', 'తెలంగాణ, ఆంధ్రప్రదేశ్, అస్సాంకు PM సూర్య ఘర్, PM-KUSUM, వాణిజ్య సోలార్ నియమాలు — ఆధారాలు, చివరిగా తనిఖీ చేసిన తేదీతో.')}>
+  <PageIntro kicker={L(`Subsidies & rules · verified ${RULES_VERIFIED.label}`, `సబ్సిడీలు & నియమాలు · ${RULES_VERIFIED.label}లో తనిఖీ`)} title={L('Every rupee, <em>with its source.</em>', 'ప్రతి రూపాయికీ <em>ఆధారం ఉంది.</em>')} lead={L('One table drives every calculator on this site. When the government changes a rule, we change it here — and the date at the top tells you when we last checked.', 'ఈ సైట్‌లోని ప్రతి కాలిక్యులేటర్ ఒకే పట్టికతో నడుస్తుంది. ప్రభుత్వం నియమం మారిస్తే ఇక్కడ మారుస్తాం — పైన ఉన్న తేదీ చివరిగా ఎప్పుడు తనిఖీ చేశామో చెబుతుంది.')} />
+
+  <section class="band">
+    <div class="wrap grid-2">
+      <div>
+        <SectionHead stamp={L('PM Surya Ghar · homes', 'PM సూర్య ఘర్ · ఇళ్లు')} title={L('What your home actually gets.', 'మీ ఇంటికి నిజంగా వచ్చేది.')} />
+        <div class="scroll" data-reveal>
+          <table class="t">
+            <thead><tr><th>{L('System', 'సిస్టమ్')}</th><th>{L('Most states', 'చాలా రాష్ట్రాలు')}</th><th>{L('Special category*', 'ప్రత్యేక కేటగిరీ*')}</th></tr></thead>
+            <tbody>
+              <tr><td>1 kW</td><td>{inr(S.tier1)}</td><td>{inr(X.tier1)}</td></tr>
+              <tr><td>2 kW</td><td>{inr(S.tier1 * 2)}</td><td>{inr(X.tier1 * 2)}</td></tr>
+              <tr><td>{L('3 kW and above', '3 kW, అంతకు మించి')}</td><td><b>{inr(S.cap)}</b></td><td><b>{inr(X.cap)}</b></td></tr>
+              <tr><td>{L('Housing society, per kW', 'హౌసింగ్ సొసైటీ, kWకు')}</td><td>{inr(pmSuryaGhar.rwa.standardPerKw)}</td><td>{inr(pmSuryaGhar.rwa.specialPerKw)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small muted note">{L(`*Includes Assam and the other North-Eastern states, Himachal Pradesh, Uttarakhand, J&K, Ladakh and the island UTs. Scheme open until ${pmSuryaGhar.validUntil}. Paid by the Government of India into the consumer's bank account.`, `*అస్సాం, ఇతర ఈశాన్య రాష్ట్రాలు, హిమాచల్ ప్రదేశ్, ఉత్తరాఖండ్, J&K, లద్దాఖ్, ద్వీప కేంద్రపాలిత ప్రాంతాలు. పథకం ${pmSuryaGhar.validUntil} వరకు. భారత ప్రభుత్వం వినియోగదారుడి బ్యాంకు ఖాతాలోకి చెల్లిస్తుంది.`)}</p>
+      </div>
+      <div>
+        <SectionHead stamp={L('Check your area', 'మీ ప్రాంతం చూడండి')} title={L('Which rules apply to me?', 'నాకు ఏ నియమాలు వర్తిస్తాయి?')} />
+        <PincodeCheck />
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('Sources', 'ఆధారాలు')} title={L('Read it yourself.', 'మీరే చదవండి.')} lead={L('We link to government documents where they exist, and to reporting where a decision is still moving.', 'ప్రభుత్వ పత్రాలు ఉన్న చోట వాటికి, నిర్ణయం ఇంకా మారుతున్న చోట వార్తా నివేదికలకు లింక్ ఇస్తాం.')} />
+      <ol class="src">
+        {sources.map((s, i) => (
+          <li data-reveal style={`--i:${i % 3}`}>
+            <h3>{lang === 'te' && te[s.topic] ? te[s.topic][0] : s.topic}</h3>
+            <p>{lang === 'te' && te[s.topic] ? te[s.topic][1] : s.summary}</p>
+            <p class="links small">{s.links.map((l) => <a class="link" href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>
+<style>
+  .scroll { overflow-x: auto; }
+  .t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 420px; }
+  .t th { text-align: left; font: 650 .72rem var(--f-sans); font-stretch: 78%; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 10px 8px; border-bottom: 1.5px solid var(--ink); }
+  :lang(te) .t th { font-family: var(--f-te); text-transform: none; letter-spacing: 0; font-size: .82rem; }
+  .t td { padding: 14px 8px; border-bottom: 1px dashed var(--rule-2); font-variant-numeric: tabular-nums; }
+  @media (max-width: 560px) {
+    .t { min-width: 0; font-size: .9rem; }
+    .t th { font-size: .66rem; letter-spacing: .06em; padding: 8px 4px; vertical-align: bottom; white-space: normal; }
+    .t td { padding: 12px 4px; }
+    .t th:not(:first-child), .t td:not(:first-child) { text-align: right; }
+  }
+  .note { margin-top: 14px; }
+  .src { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 40px; }
+  .src li { padding: 22px 0; border-top: 1px solid var(--rule-2); display: grid; gap: 8px; align-content: start; }
+  .src p { color: var(--ink-2); }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+</style>

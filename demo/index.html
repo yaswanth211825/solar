@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varna Solar — motion sketch</title>
+<style>
+  :root{
+    --paper:#f6f3ee; --ink:#16181d; --muted:#6b6f78; --amber:#f2a33a;
+    --sky1:#1b2233; --dial:#fff; --sky2:#3a3550; --sx:12px; --sy:18px; --sb:40px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+       background:linear-gradient(180deg,var(--sky1),var(--sky2)) fixed;transition:none}
+  /* grain on the atmosphere layer only */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* ---------- loader ---------- */
+  #loader{position:fixed;inset:0;z-index:50;background:#0f1218;display:grid;place-items:center;transition:opacity .6s .2s}
+  #cells{display:grid;grid-template-columns:repeat(6,22px);gap:3px;padding:10px;border:1px solid #2a2f3a;transition:transform .8s cubic-bezier(.7,0,.2,1)}
+  #cells i{height:34px;border:1px solid #2a2f3a;background:#141821;transition:background .2s,box-shadow .2s}
+  #cells i.on{background:linear-gradient(160deg,#2b3a5c,#1a2440);box-shadow:inset 0 0 0 1px #4a6aa8}
+  #loader small{position:absolute;bottom:40px;color:#59606e;letter-spacing:.2em;font-size:11px}
+  #loader.done{opacity:0;pointer-events:none}
+  #loader.done #cells{transform:scale(18)}
+
+  /* ---------- sun dial: the scrollbar IS the sun ---------- */
+  #dial{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:20;width:56px;height:62vh;pointer-events:none}
+  #dial svg{width:100%;height:100%;overflow:visible}
+  #dial text{font-size:9px;fill:var(--dial);opacity:.75;font-family:ui-monospace,monospace}
+  #clock{position:fixed;right:20px;bottom:18px;z-index:20;font:12px ui-monospace,monospace;color:#fff;opacity:.8;mix-blend-mode:difference}
+
+  /* ---------- layout ---------- */
+  nav{position:fixed;top:0;left:0;right:0;z-index:15;display:flex;justify-content:space-between;align-items:center;padding:16px 28px;color:#fff;mix-blend-mode:difference}
+  nav b{letter-spacing:.04em} nav span{font-size:13px;opacity:.8}
+  main{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:0 80px 0 24px}
+  section{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:14vh 0}
+  .plate{background:var(--paper);border-radius:4px;padding:48px;
+         box-shadow:var(--sx) var(--sy) var(--sb) rgba(10,12,20,.28);transition:box-shadow .1s linear}
+  .eyebrow{font:12px ui-monospace,monospace;color:var(--muted);letter-spacing:.08em;margin-bottom:18px}
+  h1{font-size:clamp(40px,7vw,88px);line-height:.95;letter-spacing:-.035em;font-weight:650}
+  h2{font-size:clamp(28px,4vw,48px);line-height:1.02;letter-spacing:-.03em;font-weight:620;margin-bottom:14px}
+  p.lead{color:var(--muted);max-width:46ch}
+  .amber{color:var(--amber)}
+
+  /* hero (dawn) */
+  #hero{color:#fff}
+  #hero .q{font-size:clamp(18px,2vw,22px);opacity:.85;margin-bottom:10px}
+  #bill{font-size:clamp(64px,12vw,150px);font-weight:700;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  input[type=range]{width:min(560px,100%);margin:22px 0 8px;accent-color:var(--amber)}
+  #hero .hint{font:12px ui-monospace,monospace;opacity:.65}
+
+  /* your system */
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+  #roof{width:100%}
+  .stat{display:flex;gap:28px;flex-wrap:wrap;margin-top:24px}
+  .stat div{border-top:1px solid #d9d4cb;padding-top:10px;min-width:120px}
+  .stat b{display:block;font-size:30px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat small{color:var(--muted);font-size:12px}
+  .slab{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px dashed #d4cec4;font-variant-numeric:tabular-nums}
+  .slab.total{border:0;font-weight:700;font-size:22px}
+  .src{font:11px ui-monospace,monospace;color:var(--muted);margin-top:12px}
+
+  /* meter */
+  #meter{width:220px;height:220px}
+
+  /* lanes */
+  .lanes{display:grid;grid-template-columns:1fr 2fr;gap:24px;margin-top:20px}
+  .lane h4{font:12px ui-monospace,monospace;color:var(--muted);margin-bottom:10px;letter-spacing:.08em}
+  .lane ol{list-style:none;display:grid;gap:8px}
+  .lane li{padding:12px 14px;border:1px solid #e0dbd2;border-radius:3px;background:#fff;opacity:.25;transform:translateY(8px);transition:.5s}
+  .lane li.in{opacity:1;transform:none}
+  .lane.varna li{border-left:3px solid var(--amber)}
+
+  /* dusk */
+  #dusk{color:#fff;text-align:left}
+  #street{display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;height:140px;border-bottom:1px solid rgba(255,255,255,.25)}
+  .pole{width:2px;height:120px;background:rgba(255,255,255,.35);position:relative}
+  .pole::before{content:"";position:absolute;top:-2px;left:-10px;width:22px;height:5px;background:#2d3140;border-radius:2px}
+  .pole::after{content:"";position:absolute;top:2px;left:-60px;width:122px;height:150px;opacity:0;transition:opacity .4s;
+    background:radial-gradient(ellipse at 50% 0,rgba(255,196,110,.55),transparent 70%)}
+  .pole.lit::before{background:#ffd08a;box-shadow:0 0 18px 4px rgba(255,190,90,.8)}
+  .pole.lit::after{opacity:1}
+  .cta{display:inline-block;align-self:flex-start;margin-top:28px;background:var(--amber);color:#16181d;padding:14px 22px;border-radius:999px;font-weight:600;text-decoration:none}
+
+  @media (max-width:760px){
+    main{padding:0 54px 0 16px} .plate{padding:28px} .grid2,.lanes{grid-template-columns:1fr}
+    #dial{right:8px;width:36px}
+  }
+  @media (prefers-reduced-motion:reduce){ #loader{display:none} .lane li{opacity:1;transform:none} }
+</style>
+</head>
+<body>
+
+<div id="loader"><div id="cells"></div><small>CONNECTING TO THE SUN</small></div>
+
+<nav><b>VARNA SOLAR</b><span>తెలుగు · Talk to us</span></nav>
+
+<div id="dial">
+  <svg viewBox="0 0 56 400" preserveAspectRatio="none">
+    <path id="arc" d="M50 0 Q -40 200 50 400" fill="none" stroke="var(--dial)" stroke-opacity=".45" stroke-dasharray="2 5"/>
+    <text x="30" y="8">06</text><text x="-8" y="204">12</text><text x="30" y="398">18</text>
+    <circle id="sun" r="7" fill="#ffd27a"/>
+    <circle id="halo" r="16" fill="#ffd27a" opacity=".25"/>
+  </svg>
+</div>
+<div id="clock">06:00 · Hyderabad</div>
+
+<main>
+  <!-- 06:00 dawn — the hook -->
+  <section id="hero">
+    <p class="q">Before anything else — what's your monthly electricity bill?</p>
+    <div id="bill">₹4,200</div>
+    <input id="range" type="range" min="800" max="20000" step="100" value="4200" aria-label="Monthly bill">
+    <p class="hint">Drag it. Scroll down — the day moves with you.</p>
+  </section>
+
+  <!-- 09:00 your system -->
+  <section>
+    <div class="plate grid2">
+      <div>
+        <p class="eyebrow">09:00 — YOUR ROOF</p>
+        <h2>This is what fits your bill.</h2>
+        <p class="lead">Panels place themselves as you change the bill above. Nothing generic — it's your number.</p>
+        <div class="stat">
+          <div><b id="kw">3 kW</b><small>system size</small></div>
+          <div><b id="pn">6</b><small>panels · 545 W</small></div>
+          <div><b id="area">180</b><small>sq ft of roof</small></div>
+        </div>
+      </div>
+      <svg id="roof" viewBox="0 0 320 220"></svg>
+    </div>
+  </section>
+
+  <!-- 12:00 noon — your money -->
+  <section>
+    <div class="plate grid2">
+      <div>
+        <p class="eyebrow">12:00 — PEAK SUN · YOUR MONEY</p>
+        <h2>The government pays this part. <span class="amber">Not us.</span></h2>
+        <div class="slab"><span>First 2 kW × ₹30,000</span><span id="s1">₹60,000</span></div>
+        <div class="slab"><span>3rd kW × ₹18,000</span><span id="s2">₹18,000</span></div>
+        <div class="slab total"><span>Credited to your bank</span><span id="st">₹78,000</span></div>
+        <p class="src">PM Surya Ghar · rules verified Dec 2026 · Assam & NE: ₹85,800 cap</p>
+      </div>
+      <div style="display:grid;place-items:center">
+        <svg id="meter" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="88" fill="#fff" stroke="#d9d4cb"/>
+          <g id="ticks"></g>
+          <line id="needle" x1="100" y1="100" x2="100" y2="28" stroke="#16181d" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="5" fill="#16181d"/>
+          <text x="100" y="140" text-anchor="middle" font-size="10" fill="#6b6f78" font-family="ui-monospace">NET METER</text>
+          <text id="dir" x="100" y="156" text-anchor="middle" font-size="11" fill="#c97d14" font-family="ui-monospace">exporting ←</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15:00 how it happens -->
+  <section>
+    <div class="plate">
+      <p class="eyebrow">15:00 — HOW IT HAPPENS</p>
+      <h2>You do three things. We do the rest.</h2>
+      <div class="lanes">
+        <div class="lane"><h4>YOU</h4><ol>
+          <li>Share your bill</li><li>Approve the design</li><li>Sign the DISCOM form</li></ol></div>
+        <div class="lane varna"><h4>VARNA</h4><ol>
+          <li>Site survey & shadow check</li><li>Design + proposal</li><li>Install & test</li>
+          <li>Net-meter with TGSPDCL / APEPDCL</li><li>Subsidy filing on national portal</li><li>Monitoring & service</li></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18:00 dusk — talk -->
+  <section id="dusk">
+    <p class="eyebrow" style="color:rgba(255,255,255,.6)">18:30 — DUSK</p>
+    <h1>The sun's done for today.<br><span class="amber">Your panels aren't.</span></h1>
+    <a class="cta" href="#">Send my numbers on WhatsApp →</a>
+    <div id="street"><i class="pole"></i><i class="pole"></i><i class="pole"></i><i class="pole"></i><i class="pole"></i><i class="pole"></i></div>
+  </section>
+</main>
+
+<script>
+/* ---------- loader: cells light, then the panel becomes the page ---------- */
+const cells=document.getElementById('cells');
+for(let i=0;i<60;i++)cells.appendChild(document.createElement('i'));
+const cs=[...cells.children];let k=0;
+const lt=setInterval(()=>{for(let j=0;j<4&&k<60;j++)cs[k++].classList.add('on');
+  if(k>=60){clearInterval(lt);setTimeout(()=>document.getElementById('loader').classList.add('done'),150)}},45);
+
+/* ---------- sky keyframes across the day (t = scroll 0..1) ---------- */
+const keys=[ // t, top, bottom
+ [0.00,'#1b2233','#e8936a'], [0.15,'#5d86b8','#f6c79a'], [0.45,'#9cc3e4','#e9eef2'],
+ [0.75,'#7aa0c8','#f3cf9a'], [0.90,'#3b3f6b','#e07a4e'], [1.00,'#0e1222','#2b2440']];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,f)=>'rgb('+hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*f)).join(',')+')';
+function sky(t){for(let i=0;i<keys.length-1;i++){const[a,a1,a2]=keys[i],[b,b1,b2]=keys[i+1];
+  if(t<=b){const f=(t-a)/(b-a);return[mix(a1,b1,f),mix(a2,b2,f)]}}return[keys.at(-1)[1],keys.at(-1)[2]]}
+
+const arc=document.getElementById('arc'),L=arc.getTotalLength(),sun=document.getElementById('sun'),halo=document.getElementById('halo');
+const root=document.documentElement.style,clock=document.getElementById('clock');
+const poles=[...document.querySelectorAll('.pole')],lis=[...document.querySelectorAll('.lane li')];
+
+function onScroll(){
+  const t=Math.min(1,Math.max(0,scrollY/(document.body.scrollHeight-innerHeight)));
+  const [a,b]=sky(t);root.setProperty('--sky1',a);root.setProperty('--sky2',b);
+  root.setProperty('--dial',(t>.12&&t<.86)?'#16181d':'#fff');
+  const p=arc.getPointAtLength(t*L);
+  for(const c of [sun,halo]){c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)}
+  // shadows: long and to the right at dawn, short at noon, long left at dusk
+  const ang=(t-.5)*Math.PI, len=8+28*Math.abs(Math.sin(ang));
+  root.setProperty('--sx',(-Math.sin(ang)*len).toFixed(1)+'px');
+  root.setProperty('--sy',(10+len*.4).toFixed(1)+'px');
+  root.setProperty('--sb',(20+len).toFixed(0)+'px');
+  const mins=360+Math.round(t*750);clock.textContent=`${String(mins/60|0).padStart(2,'0')}:${String(mins%60).padStart(2,'0')} · Hyderabad`;
+  poles.forEach((el,i)=>el.classList.toggle('lit',t>.9+i*.015));
+  lis.forEach(li=>{if(li.getBoundingClientRect().top<innerHeight*.85)li.classList.add('in')});
+  needleT=t;
+}
+addEventListener('scroll',onScroll,{passive:true});
+
+/* ---------- the hook: bill -> system -> subsidy ---------- */
+const range=document.getElementById('range'),fmt=n=>'₹'+n.toLocaleString('en-IN');
+const roof=document.getElementById('roof');
+function update(){
+  const bill=+range.value, units=bill/7, kw=Math.min(10,Math.max(1,Math.round(units/120*2)/2));
+  const panels=Math.ceil(kw*1000/545);
+  document.getElementById('bill').textContent=fmt(bill);
+  document.getElementById('kw').textContent=kw+' kW';
+  document.getElementById('pn').textContent=panels;
+  document.getElementById('area').textContent=Math.round(kw*60);
+  const s1=Math.min(kw,2)*30000, s2=Math.max(0,Math.min(kw,3)-2)*18000;
+  document.getElementById('s1').textContent=fmt(s1);document.getElementById('s2').textContent=fmt(s2);
+  document.getElementById('st').textContent=fmt(s1+s2);
+  // draw roof + panels
+  let g='<path d="M20 200 L160 60 L300 200 Z" fill="#e7e1d6"/><path d="M20 200 L160 60 L300 200" fill="none" stroke="#16181d" stroke-width="2"/>';
+  const cols=5;for(let i=0;i<Math.min(panels,20);i++){const r=i/cols|0,c=i%cols;
+    const y=170-r*26,x=160-((cols)*26)/2+c*26+ (r*0);
+    g+=`<rect x="${x}" y="${y}" width="23" height="22" rx="1" fill="#1f2b48" stroke="#4a6aa8" style="animation:pop .35s ${i*30}ms both"/>`}
+  roof.innerHTML='<style>@keyframes pop{from{opacity:0;transform:translateY(-10px)}}</style>'+g;
+}
+range.addEventListener('input',update);update();
+
+/* ---------- meter: spins backwards around noon ---------- */
+const tk=document.getElementById('ticks');for(let i=0;i<40;i++){const a=i/40*2*Math.PI;
+  tk.innerHTML+=`<line x1="${100+80*Math.sin(a)}" y1="${100-80*Math.cos(a)}" x2="${100+(i%5?75:70)*Math.sin(a)}" y2="${100-(i%5?75:70)*Math.cos(a)}" stroke="#16181d" stroke-width="${i%5?1:2}"/>`}
+let needleT=0,ang=0;const needle=document.getElementById('needle'),dir=document.getElementById('dir');
+(function spin(){const sunny=Math.sin(Math.PI*needleT);const speed=(0.45-sunny)*3; // negative = exporting
+  ang+=speed;needle.setAttribute('transform',`rotate(${ang} 100 100)`);
+  dir.textContent=speed<0?'exporting ←':'importing →';requestAnimationFrame(spin)})();
+onScroll();
+</script>
+</body>
+</html>

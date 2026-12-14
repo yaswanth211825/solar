@@ -1,0 +1,73 @@
+---
+/** Pick the HP you already have, see the array it needs, call the nearest branch. No form. */
+import { pumpSizes } from '../data/rules';
+import { branches, company } from '../data/company';
+import { langOf, tr } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const hps: (keyof typeof pumpSizes)[] = ['3', '5', '7.5', '10'];
+const rows = (hp: keyof typeof pumpSizes) => {
+  const s = pumpSizes[hp];
+  return [
+    [L('Motor', 'మోటార్'), `${hp} HP`],
+    [L('Solar array', 'సోలార్ ప్యానెళ్లు'), `${s.kwp} · ${s.panels}`],
+    [L('Borewell head', 'బోరు లోతు'), L(s.depthEn, s.depthTe)],
+    [L('Daily run', 'రోజూ నడక'), L('6–7 hours (weather dependent)', '6–7 గంటలు (ఎండను బట్టి)')],
+    [L('Apply through', 'దరఖాస్తు'), L('TGREDCO (Telangana) / NREDCAP (Andhra Pradesh)', 'TGREDCO (తెలంగాణ) / NREDCAP (ఆంధ్రప్రదేశ్)')],
+  ];
+};
+const table = Object.fromEntries(hps.map((hp) => [hp, rows(hp)]));
+---
+<div class="pump" data-pump>
+  <div class="seg" role="group" aria-label={L('Pump size', 'పంపు సైజు')}>
+    {hps.map((hp) => <button type="button" data-hp={hp} aria-pressed={hp === '5' ? 'true' : 'false'}>{hp} HP</button>)}
+  </div>
+
+  <div class="grid">
+    <div class="card spec">
+      <dl class="kv" data-kv>{table['5'].map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </div>
+    <div class="card calls">
+      <p class="h">{L('One tap to call your nearest branch', 'దగ్గరలోని బ్రాంచ్‌కు ఒక్క ట్యాప్‌తో కాల్ చేయండి')}</p>
+      <ul>
+        {branches.map((b) => (
+          <li>
+            <div><strong>{L(b.name, b.te)}</strong><small class="muted">{b.state} · {b.discom}</small></div>
+            <a class="btn btn--solid" href={`tel:${company.phone.tel}`}>{L('Call', 'కాల్ చేయండి')}</a>
+          </li>
+        ))}
+      </ul>
+      <p class="fine">{L('All branches share one helpline for now. No forms to fill.', 'ప్రస్తుతం అన్ని బ్రాంచ్‌లకు ఒకే హెల్ప్‌లైన్. ఫారమ్ నింపాల్సిన అవసరం లేదు.')}</p>
+    </div>
+  </div>
+  <script type="application/json" data-pump-table set:html={JSON.stringify(table)} />
+</div>
+
+<script>
+  function bind() {
+    const root = document.querySelector<HTMLElement>('[data-pump]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const table: Record<string, [string, string][]> = JSON.parse(root.querySelector('[data-pump-table]')!.textContent!);
+    root.querySelectorAll<HTMLButtonElement>('[data-hp]').forEach((b) => b.addEventListener('click', () => {
+      const hp = b.dataset.hp!;
+      root.querySelectorAll('[data-hp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      root.querySelector('[data-kv]')!.innerHTML = table[hp].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+      document.dispatchEvent(new CustomEvent('pump:hp', { detail: hp }));
+    }));
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .seg { margin-bottom: 22px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); }
+  .spec, .calls { padding: 22px; }
+  .h { font-weight: 600; font-size: 1.1rem; margin-bottom: 12px; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--rule-2); }
+  li div { display: grid; }
+  li .btn { min-height: 44px; padding: .5em 1.1em; }
+  .fine { font-size: .82rem; color: var(--ink-3); margin-top: 12px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>

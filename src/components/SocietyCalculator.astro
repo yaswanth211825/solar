@@ -1,0 +1,82 @@
+---
+/** Common-area sizing for RWAs, with a printable committee brief. */
+import { RULES_VERIFIED, pmSuryaGhar } from '../data/rules';
+import { langOf, tr, href } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<div class="soc" data-soc>
+  <form class="card inputs">
+    <label class="field"><span>{L('Flats in the society', 'సొసైటీలో ఫ్లాట్లు')}</span><output class="mono o" data-v="flats">60 flats</output><input type="range" name="flats" min="8" max="400" step="1" value="60" /></label>
+    <label class="field"><span>{L('Common-area system', 'కామన్ ఏరియా సిస్టమ్')}</span><output class="mono o" data-v="kw">30 kW</output><input type="range" name="kw" min="5" max="500" step="5" value="30" /></label>
+    <label class="field"><span>{L('Rooftop solar residents already have', 'నివాసితుల వద్ద ఇప్పటికే ఉన్న సోలార్')}</span><output class="mono o" data-v="existing">0 kW</output><input type="range" name="existing" min="0" max="200" step="1" value="0" /></label>
+    <label class="field"><span>{L('Common-meter rate (₹ per unit)', 'కామన్ మీటర్ రేటు (యూనిట్‌కు ₹)')}</span><input class="input mono" name="tariff" type="number" min="3" max="15" step="0.1" value="8.5" /></label>
+    <label class="check"><input type="checkbox" name="special" /> {L('Special-category state (Assam, North-East, hill states)', 'ప్రత్యేక కేటగిరీ రాష్ట్రం (అస్సాం, ఈశాన్య, కొండ రాష్ట్రాలు)')}</label>
+  </form>
+
+  <div class="card out" data-print>
+    <p class="stamp">{L('Committee briefing · indicative', 'కమిటీ కోసం · అంచనా')}</p>
+    <dl class="kv">
+      <div><dt>{L('Eligible for subsidy', 'సబ్సిడీకి అర్హత')}</dt><dd data-v="cap">—</dd></div>
+      <div><dt>{L('Subsidised capacity', 'సబ్సిడీ సామర్థ్యం')}</dt><dd data-v="subkw">—</dd></div>
+      <div class="total"><dt>{L('Central subsidy to the society', 'సొసైటీకి కేంద్ర సబ్సిడీ')}</dt><dd class="good" data-v="sub">—</dd></div>
+      <div><dt>{L('Turnkey cost (incl. GST)', 'పూర్తి ఖర్చు (GSTతో)')}</dt><dd data-v="capex">—</dd></div>
+      <div><dt>{L('Society\'s cost after subsidy', 'సబ్సిడీ తర్వాత సొసైటీ ఖర్చు')}</dt><dd data-v="net">—</dd></div>
+      <div><dt>{L('Per flat', 'ఒక్కో ఫ్లాట్‌కు')}</dt><dd data-v="perflat">—</dd></div>
+      <div><dt>{L('Common bill saved per year', 'ఏడాదికి కామన్ బిల్లు ఆదా')}</dt><dd data-v="yearly">—</dd></div>
+      <div class="total"><dt>{L('Pays for itself in', 'పెట్టుబడి తిరిగి వచ్చే కాలం')}</dt><dd data-v="payback">—</dd></div>
+    </dl>
+    <p class="fine">{L(`Subsidy ₹${pmSuryaGhar.rwa.standardPerKw.toLocaleString('en-IN')}/kW for common facilities, up to ${pmSuryaGhar.rwa.kwPerFlat} kW per flat and ${pmSuryaGhar.rwa.maxKw} kW in total, including residents' own rooftops. Rules verified ${RULES_VERIFIED.label}.`, `కామన్ సౌకర్యాలకు kWకు ₹${pmSuryaGhar.rwa.standardPerKw.toLocaleString('en-IN')} సబ్సిడీ — ఫ్లాట్‌కు ${pmSuryaGhar.rwa.kwPerFlat} kW వరకు, మొత్తం ${pmSuryaGhar.rwa.maxKw} kW వరకు (నివాసితుల సొంత సిస్టమ్‌లతో కలిపి). నియమాలు ${RULES_VERIFIED.label}లో తనిఖీ.`)}</p>
+    <div class="row">
+      <button class="btn" type="button" data-print-btn>{L('Print for the committee', 'కమిటీ కోసం ప్రింట్')}</button>
+      <a class="btn btn--solid" href={href(lang, '/contact?intent=society')}>{L('Book a committee walkthrough', 'కమిటీతో సమావేశం బుక్ చేయండి')}</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { sizeSociety, inr, lakh } from '../lib/calc';
+  import { trClient } from '../i18n';
+  function bind() {
+    const root = document.querySelector<HTMLElement>('[data-soc]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const f = root.querySelector('form')!;
+    root.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+    const g = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+    const v = (k: string) => root.querySelector<HTMLElement>(`[data-v="${k}"]`)!;
+    const L = trClient();
+    const render = () => {
+      const r = sizeSociety({ flats: +g('flats').value, kw: +g('kw').value, existingKw: +g('existing').value, tariff: +g('tariff').value || 8.5, special: g('special').checked });
+      v('flats').textContent = `${g('flats').value} ${L('flats', 'ఫ్లాట్లు')}`;
+      v('kw').textContent = `${g('kw').value} kW`;
+      v('existing').textContent = `${g('existing').value} kW`;
+      v('cap').textContent = `${r.cap} kW`;
+      v('subkw').textContent = `${r.subsidisedKw} kW × ${inr(r.perKw)}`;
+      v('sub').textContent = lakh(r.subsidy);
+      v('capex').textContent = lakh(r.capex);
+      v('net').textContent = lakh(r.net);
+      v('perflat').textContent = inr(r.perFlat);
+      v('yearly').textContent = lakh(r.yearly);
+      v('payback').textContent = Number.isFinite(r.payback) ? `${r.payback.toFixed(1)} ${L('years', 'సంవత్సరాలు')}` : '—';
+    };
+    f.addEventListener('input', render);
+    root.querySelector('[data-print-btn]')!.addEventListener('click', () => print());
+    render();
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style>
+  .soc { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+  .inputs { padding: 24px; display: grid; gap: 22px; }
+  .o { font: 600 1.3rem var(--f-display); letter-spacing: -.03em; }
+  .check { display: flex; gap: 10px; align-items: center; font-size: .9rem; color: var(--ink-2); }
+  .check input { width: 20px; height: 20px; accent-color: var(--sun); }
+  .out { padding: 22px 24px; }
+  .good { color: var(--good); }
+  .fine { font-size: .8rem; color: var(--ink-3); margin-top: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  @media (max-width: 900px) { .soc { grid-template-columns: 1fr; } }
+  @media print { .inputs, .row { display: none; } .soc { display: block; } }
+</style>

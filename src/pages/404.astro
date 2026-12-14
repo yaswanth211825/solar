@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import PageIntro from '../components/PageIntro.astro';
+---
+<Base title="Page not found · పేజీ లేదు" description="This page does not exist.">
+  <PageIntro kicker="404 · off the grid" title="This page is <em>in the shade.</em>" lead="The link may be old. Everything else is still generating. · ఈ లింక్ పాతది కావచ్చు.">
+    <p class="row"><a class="btn btn--solid" href="/">Back to the live sky</a> <a class="btn" href="/te" lang="te">హోమ్‌కు వెళ్ళండి</a></p>
+  </PageIntro>
+</Base>
+<style>.row { display: flex; flex-wrap: wrap; gap: 12px; }</style>

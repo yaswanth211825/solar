@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import HomeCalculator from '../../components/HomeCalculator.astro';
+import Wire from '../../components/Wire.astro';
+import Faq from '../../components/Faq.astro';
+import { pmSuryaGhar } from '../../data/rules';
+import { langOf, tr, href, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+---
+<Base title={L('Rooftop solar for homes', 'ఇళ్లకు రూఫ్‌టాప్ సోలార్')} description={L('Size your home rooftop system from your electricity bill. PM Surya Ghar subsidy up to ₹78,000 (₹85,800 in special-category states), net metering with TGSPDCL, TGNPDCL and AP DISCOMs.', 'మీ కరెంటు బిల్లుతో ఇంటి సోలార్ సైజు తెలుసుకోండి. PM సూర్య ఘర్ సబ్సిడీ ₹78,000 వరకు (ప్రత్యేక కేటగిరీ రాష్ట్రాల్లో ₹85,800), TGSPDCL, TGNPDCL, AP DISCOMలతో నెట్ మీటరింగ్.')}>
+  <PageIntro kicker={L('Homes · PM Surya Ghar', 'ఇళ్లు · PM సూర్య ఘర్')} title={L('Your bill, your roof, <em>your numbers.</em>', 'మీ బిల్లు, మీ పైకప్పు, <em>మీ లెక్కలు.</em>')} lead={L('Move the bill. Everything below — size, subsidy, price, payback — is worked out from current DISCOM tariffs, not a brochure.', 'బిల్లు మార్చి చూడండి. సైజు, సబ్సిడీ, ధర, తిరిగి రాబడి — అన్నీ ప్రస్తుత DISCOM టారిఫ్‌ల నుంచి లెక్కిస్తాం, బ్రోచర్ నుంచి కాదు.')} />
+
+  <section class="band">
+    <div class="wrap">
+      <HomeCalculator />
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('How the subsidy reaches you', 'సబ్సిడీ మీకు ఎలా అందుతుంది')} title={L('Six steps. Three are ours.', 'ఆరు దశలు. మూడు మావి.')} lead={L(`PM Surya Ghar: Muft Bijli Yojana runs until ${pmSuryaGhar.validUntil}. The money goes from the Government of India to your bank account — never through an installer.`, `PM సూర్య ఘర్: ముఫ్త్ బిజ్లీ యోజన ${pmSuryaGhar.validUntil} వరకు అమలులో ఉంది. డబ్బు భారత ప్రభుత్వం నుంచి నేరుగా మీ బ్యాంకు ఖాతాలోకి వస్తుంది — ఇన్‌స్టాలర్ ద్వారా ఎప్పుడూ కాదు.`)} />
+      <Wire steps={[
+        { who: 'you', title: L('Register on the national portal', 'జాతీయ పోర్టల్‌లో నమోదు'), body: L('Sign up at pmsuryaghar.gov.in with your electricity consumer number and mobile. We sit with you for this if you like — it takes about ten minutes.', 'మీ కరెంటు కనెక్షన్ నంబర్, మొబైల్‌తో pmsuryaghar.gov.inలో నమోదు చేసుకోండి. కావాలంటే మేము మీతో కూర్చుని చేస్తాం — సుమారు పది నిమిషాలు.') },
+        { who: 'discom', title: L('DISCOM feasibility approval', 'DISCOM సాధ్యత ఆమోదం'), body: L('Your DISCOM (TGSPDCL, TGNPDCL, APEPDCL, APSPDCL or APCPDCL) confirms your connection can take a rooftop system.', 'మీ కనెక్షన్‌కు రూఫ్‌టాప్ సిస్టమ్ పెట్టవచ్చని మీ DISCOM (TGSPDCL, TGNPDCL, APEPDCL, APSPDCL లేదా APCPDCL) నిర్ధారిస్తుంది.') },
+        { who: 'varna', title: L('Survey, design and installation', 'సర్వే, డిజైన్, ఇన్‌స్టలేషన్'), body: L('We walk the roof, check shade from tanks and parapets, design the array and install it with ALMM-listed modules.', 'పైకప్పు పరిశీలిస్తాం, ట్యాంకులు, పిట్టగోడల నీడ లెక్కిస్తాం, ALMM జాబితాలోని ప్యానెళ్లతో డిజైన్ చేసి అమరుస్తాం.') },
+        { who: 'varna', title: L('Net-meter application', 'నెట్ మీటర్ దరఖాస్తు'), body: L('We file the installation details and the net-meter request on the portal and with the DISCOM.', 'ఇన్‌స్టలేషన్ వివరాలు, నెట్ మీటర్ అభ్యర్థనను పోర్టల్‌లో, DISCOM వద్ద మేమే దాఖలు చేస్తాం.') },
+        { who: 'discom', title: L('Inspection and net meter', 'తనిఖీ, నెట్ మీటర్'), body: L('The DISCOM inspects, fits the bi-directional meter and issues the commissioning report on the portal.', 'DISCOM తనిఖీ చేసి, ద్వి-దిశ మీటర్ అమర్చి, పోర్టల్‌లో కమిషనింగ్ రిపోర్ట్ ఇస్తుంది.') },
+        { who: 'govt', title: L('Subsidy credited to you', 'సబ్సిడీ మీ ఖాతాలోకి'), body: L('You submit your bank details on the portal. The central subsidy is paid directly into your account.', 'పోర్టల్‌లో మీ బ్యాంకు వివరాలు ఇవ్వండి. కేంద్ర సబ్సిడీ నేరుగా మీ ఖాతాలో జమ అవుతుంది.') },
+      ]} />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('Asked every week', 'ప్రతి వారం అడిగేవి')} title={L('Straight answers.', 'సూటి జవాబులు.')} />
+      <Faq items={[
+        { q: L('Is the subsidy really ₹78,000 for everyone?', 'సబ్సిడీ నిజంగా అందరికీ ₹78,000 ఆ?'), a: L('No. ₹78,000 is the cap for 3 kW and above in most states. A 1 kW system gets ₹30,000 and 2 kW gets ₹60,000. In special-category states — including Assam and the North-East — the rates are 10% higher, up to ₹85,800. Our calculator switches automatically from your pincode.', 'కాదు. చాలా రాష్ట్రాల్లో 3 kW, అంతకు మించిన వాటికి గరిష్ఠం ₹78,000. 1 kWకు ₹30,000, 2 kWకు ₹60,000. అస్సాం, ఈశాన్య రాష్ట్రాలు వంటి ప్రత్యేక కేటగిరీ రాష్ట్రాల్లో 10% ఎక్కువ — ₹85,800 వరకు. మా కాలిక్యులేటర్ మీ పిన్‌కోడ్‌తో ఆటోమేటిక్‌గా మారుస్తుంది.') },
+        { q: L('Who pays me the subsidy?', 'సబ్సిడీ ఎవరు చెల్లిస్తారు?'), a: L('The Government of India, directly into your bank account after the DISCOM inspects and commissions the system. If any installer offers to "adjust" the subsidy in their price, ask them to show it on the portal.', 'భారత ప్రభుత్వం — DISCOM తనిఖీ, కమిషనింగ్ తర్వాత నేరుగా మీ బ్యాంకు ఖాతాలోకి. ఎవరైనా ఇన్‌స్టాలర్ సబ్సిడీని ధరలో "సర్దుబాటు" చేస్తామంటే, పోర్టల్‌లో చూపించమని అడగండి.') },
+        { q: L('What happens on cloudy or monsoon days?', 'మేఘాలు, వర్షాకాలంలో ఏమవుతుంది?'), a: L('Generation drops but does not stop. Net metering balances the month: units you export on bright days are set against units you import at night or on grey days.', 'ఉత్పత్తి తగ్గుతుంది కానీ ఆగదు. నెట్ మీటరింగ్ నెలంతా సమతుల్యం చేస్తుంది: ఎండ రోజుల్లో పంపిన యూనిట్లు రాత్రి, మబ్బు రోజుల్లో తీసుకున్న యూనిట్లకు సర్దుబాటు అవుతాయి.') },
+        { q: L('Can I get a loan?', 'లోన్ దొరుకుతుందా?'), a: L('Yes. Public-sector banks offer collateral-free rooftop solar loans linked to the portal. Rates change with the repo rate, so we show you the current offer at the survey rather than printing a number here.', 'అవును. ప్రభుత్వ బ్యాంకులు పోర్టల్‌తో అనుసంధానమైన, తాకట్టు లేని రూఫ్‌టాప్ సోలార్ లోన్లు ఇస్తాయి. రెపో రేటుతో వడ్డీ మారుతుంది కాబట్టి, ఇక్కడ అంకె రాయకుండా సర్వే సమయంలో ప్రస్తుత ఆఫర్ చూపిస్తాం.') },
+        { q: L('My terrace has a water tank. Is that a problem?', 'నా టెర్రస్‌పై వాటర్ ట్యాంక్ ఉంది. సమస్యా?'), a: L(`Often not — but a tank in the wrong place can shade a whole string in the afternoon. That is exactly what the shadow study checks. <a href="${href(lang, '/how-we-work')}">See how we test it →</a>`, `చాలాసార్లు కాదు — కానీ తప్పు చోట ఉన్న ట్యాంక్ మధ్యాహ్నం మొత్తం స్ట్రింగ్‌పై నీడ వేయగలదు. నీడ పరిశీలన సరిగ్గా అదే చూస్తుంది. <a href="${href(lang, '/how-we-work')}">మేము ఎలా పరీక్షిస్తామో చూడండి →</a>`) },
+      ]} />
+    </div>
+  </section>
+</Base>

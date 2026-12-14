@@ -1,0 +1,86 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import Skyline from '../../components/Skyline.astro';
+import BillHook from '../../components/BillHook.astro';
+import LiveSolar from '../../components/LiveSolar.astro';
+import DayScroll from '../../components/DayScroll.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import Paths from '../../components/Paths.astro';
+import ShadowTracker from '../../components/ShadowTracker.astro';
+import PumpLive from '../../components/PumpLive.astro';
+import Ledger from '../../components/Ledger.astro';
+import Photo from '../../components/Photo.astro';
+import { branches } from '../../data/company';
+import { projects } from '../../data/projects';
+import { langOf, tr, href, langPaths } from '../../i18n';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const sathu = projects.find((p) => p.id === 'sathupalli')!.photos!;
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>';
+---
+<Base title={L('Home', 'హోమ్')} description={L('Rooftop, farm and commercial solar across Telangana, Andhra Pradesh and Assam, shown on the real sky over Hyderabad. See your system size, PM Surya Ghar subsidy and savings from your electricity bill.', 'తెలంగాణ, ఆంధ్రప్రదేశ్, అస్సాంలో ఇళ్లు, పొలాలు, వ్యాపారాలకు సోలార్. మీ కరెంటు బిల్లుతో సిస్టమ్ సైజు, PM సూర్య ఘర్ సబ్సిడీ, ఆదా వెంటనే చూడండి.')}>
+  <PageIntro tall kicker={L('Hyderabad · live sky', 'హైదరాబాద్ · ప్రత్యక్ష ఆకాశం')} title={L('Your roof already gets the sun. Let it pay <em>the bill.</em>', 'మీ పైకప్పుకు ఎండ ఎలాగూ వస్తుంది. బిల్లు <em>అదే కట్టనివ్వండి.</em>')}>
+    <div class="hero-grid">
+      <LiveSolar />
+      <BillHook />
+    </div>
+    <Skyline slot="art" />
+  </PageIntro>
+
+  <DayScroll />
+
+  <section class="band">
+    <div class="wrap">
+      <SectionHead stamp={L('One array, five jobs', 'ఒకే ప్యానెల్, ఐదు పనులు')} title={L('Where will your panels work?', 'మీ ప్యానెళ్లు ఎక్కడ పని చేస్తాయి?')} lead={L('The same engineering goes on a terrace in Kukatpally, a borewell in Khammam and a factory shed in Mahbubnagar. Pick yours — each path has its own numbers, rules and paperwork.', 'కూకట్‌పల్లిలో టెర్రస్, ఖమ్మంలో బోరు, మహబూబ్‌నగర్‌లో ఫ్యాక్టరీ షెడ్ — ఇంజనీరింగ్ ఒక్కటే. మీది ఎంచుకోండి — ప్రతిదానికీ దాని లెక్కలు, నియమాలు, పత్రాలు వేరు.')} />
+      <Paths />
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('Try it: shadow study', 'ప్రయత్నించండి: నీడ పరిశీలన')} title={L('One overhead tank can drag down a whole string.', 'ఒక్క వాటర్ ట్యాంక్ నీడ మొత్తం స్ట్రింగ్‌ను తగ్గిస్తుంది.')} lead={L('Drag the sun across a real Hyderabad terrace. Winter afternoons are where most rooftops lose power — and where a raised structure wins it back.', 'హైదరాబాద్ టెర్రస్‌పై సూర్యుడిని లాగి చూడండి. చలికాలం మధ్యాహ్నాలే పైకప్పులు ఎక్కువ నష్టపోయే సమయం — ఎత్తైన స్ట్రక్చర్ దాన్ని తిరిగి తెస్తుంది.')} />
+      <ShadowTracker />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap field">
+      <div class="stack" style="--gap:18px" data-reveal>
+        <p class="stamp"><b>●</b>{L('From the field · Sathupalli, Khammam', 'పొలం నుంచి · సత్తుపల్లి, ఖమ్మం')}</p>
+        <h2>{L('Water starts flowing when the sun clears the palms.', 'తాటి చెట్ల పైకి ఎండ రాగానే నీరు పారుతుంది.')}</h2>
+        <p class="lead">{L('This pump runs on today’s real sunlight over Hyderabad. Below it, the solar pumps we installed for farming families in Khammam district under PM-KUSUM.', 'ఈ పంపు ఈ రోజు హైదరాబాద్ నిజమైన ఎండతో నడుస్తోంది. కింద — PM-KUSUM కింద ఖమ్మం జిల్లాలో రైతు కుటుంబాలకు మేము అమర్చిన సోలార్ పంపులు.')}</p>
+        <PumpLive compact />
+      </div>
+      <div class="photos" data-reveal>
+        <Photo src={sathu[2].src} w={sathu[2].w} h={sathu[2].h} alt={L(sathu[2].alt, sathu[2].altTe)} place={L('Handover · Sathupalli', 'అప్పగింత · సత్తుపల్లి')} ratio="779 / 327" />
+        <div class="pair">
+          <Photo src={sathu[0].src} w={sathu[0].w} h={sathu[0].h} alt={L(sathu[0].alt, sathu[0].altTe)} place={L('Orchard pump', 'తోటలో పంపు')} ratio="1 / 1" credit={false} />
+          <Photo src={sathu[1].src} w={sathu[1].w} h={sathu[1].h} alt={L(sathu[1].alt, sathu[1].altTe)} place={L('Field pumps', 'పొలంలో పంపులు')} ratio="1 / 1" credit={false} />
+        </div>
+        <p><a class="btn" href={href(lang, '/projects')}>{L('See every project on the map', 'అన్ని ప్రాజెక్టులు పటంలో చూడండి')} <Fragment set:html={arrow} /></a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--inset">
+    <div class="wrap">
+      <SectionHead stamp={L('What you can hold us to', 'మీరు మమ్మల్ని నిలదీయగలిగేవి')} title={L('Plain facts, no slogans.', 'నినాదాలు కాదు, వాస్తవాలు.')} />
+      <Ledger items={[
+        { value: String(branches.length), unit: L('offices', 'కార్యాలయాలు'), label: L('Across Telangana & Andhra Pradesh', 'తెలంగాణ & ఆంధ్రప్రదేశ్‌లో'), note: L('Hyderabad HQ · Tandur · Adilabad · Vizag · Vempalli', 'హైదరాబాద్ · తాండూర్ · ఆదిలాబాద్ · విశాఖ · వేంపల్లి') },
+        { value: '₹78,000', label: L('Max PM Surya Ghar home subsidy', 'PM సూర్య ఘర్ గరిష్ఠ ఇంటి సబ్సిడీ'), note: L('₹85,800 in Assam & the North-East. Paid by the government to you.', 'అస్సాం & ఈశాన్యంలో ₹85,800. ప్రభుత్వమే నేరుగా మీకు చెల్లిస్తుంది.') },
+        { value: '3', unit: 'kW', label: L('A typical Hyderabad home', 'సాధారణ హైదరాబాద్ ఇల్లు'), note: L('≈ 360 units a month · 6 panels · ~200 sq ft', 'నెలకు ≈ 360 యూనిట్లు · 6 ప్యానెళ్లు · ~200 చ.అ.') },
+        { value: '120', unit: L('units', 'యూనిట్లు'), label: L('Per kW, per month', 'kWకు, నెలకు'), note: L('Typical Deccan yield we use for estimates; varies with tilt and shade', 'అంచనాలకు వాడే సాధారణ దక్కన్ ఉత్పత్తి; వంపు, నీడను బట్టి మారుతుంది') },
+      ]} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero-grid { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 8px; position: relative; z-index: 2; margin-bottom: clamp(60px, 14vw, 180px); }
+  .field { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: start; }
+  .photos { display: grid; gap: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .field { grid-template-columns: 1fr; } }
+</style>

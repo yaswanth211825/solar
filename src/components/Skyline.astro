@@ -1,0 +1,55 @@
+---
+/** Deccan horizon over Hyderabad: granite ridge, Charminar massing, Hitech towers, a rooftop array. */
+---
+<svg class="skyline" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="glint" x1="0" x2="1">
+      <stop offset="0" stop-color="#fff4da" stop-opacity="0" />
+      <stop offset=".5" stop-color="#fff6e2" stop-opacity=".55" />
+      <stop offset="1" stop-color="#fff4da" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe294" stop-opacity=".55" />
+      <stop offset="1" stop-color="#f4b04e" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="array"><polygon points="1030,258 1126,150 1432,150 1388,258" /></clipPath>
+  </defs>
+  <path d="M0,200 L68,180 L124,170 L168,150 L216,148 L244,132 L296,134 L330,158 L394,176 L475,188 L590,196 L780,198 L980,186 L1140,172 L1280,182 L1440,174 L1440,260 L0,260 Z" fill="rgba(14,16,24,.45)" />
+  <path d="M0,220 L58,220 L58,204 L108,204 L108,216 L152,216 L152,196 L198,196 L198,212 L266,212 L266,188 L288,188 L288,214 L398,214 L398,190 L402,134 L405,118 L409,134 L413,170 L422,170 L422,144 L425,132 L428,144 L428,170 L448,170 L448,144 L451,132 L454,144 L454,170 L463,170 L467,134 L471,118 L474,134 L478,190 L478,214 L538,214 L538,202 L576,202 L576,219 L772,219 L772,200 L802,200 L802,186 L836,186 L836,208 L858,208 L858,164 L892,164 L892,206 L912,206 L912,150 L944,146 L944,202 L964,202 L964,174 L998,174 L998,216 L1440,216 L1440,260 L0,260 Z" fill="#0d0f16" />
+  <g class="city" fill="#f4c26b">
+    <rect x="866" y="176" width="3" height="2"/><rect x="876" y="186" width="3" height="2"/><rect x="920" y="160" width="3" height="2"/><rect x="931" y="172" width="3" height="2"/><rect x="924" y="186" width="3" height="2"/><rect x="973" y="186" width="3" height="2"/><rect x="984" y="196" width="3" height="2"/><rect x="165" y="204" width="3" height="2"/><rect x="545" y="208" width="3" height="2"/><rect x="812" y="196" width="3" height="2"/>
+  </g>
+  <polygon points="1030,258 1126,150 1432,150 1388,258" fill="#13234d" />
+  <g stroke="rgba(150,180,240,.35)" stroke-width="1">
+    <path d="M1050,234 L1408,234 M1072,210 L1418,210 M1094,186 L1424,186 M1114,164 L1430,164" />
+    <path d="M1150,150 L1100,258 M1200,150 L1170,258 M1250,150 L1240,258 M1300,150 L1310,258 M1350,150 L1380,258 M1400,150 L1440,258" />
+  </g>
+  <rect class="glint" x="1100" y="148" width="120" height="112" fill="url(#glint)" clip-path="url(#array)" />
+  <g class="lamps">
+    <path d="M610,219 L610,178 L626,178" stroke="#0d0f16" stroke-width="3" fill="none" /><polygon points="620,181 632,181 656,219 596,219" fill="url(#lamp)" />
+    <path d="M700,219 L700,178 L716,178" stroke="#0d0f16" stroke-width="3" fill="none" /><polygon points="710,181 722,181 746,219 686,219" fill="url(#lamp)" />
+    <path d="M790,219 L790,178 L806,178" stroke="#0d0f16" stroke-width="3" fill="none" /><polygon points="800,181 812,181 836,219 776,219" fill="url(#lamp)" />
+  </g>
+</svg>
+
+<script>
+  import type { DayTick } from '../scripts/day-engine';
+  // Lamps and city windows follow the real light; the glint slides with the sun.
+  addEventListener('day:tick', (e) => {
+    const svg = document.querySelector<SVGSVGElement>('.skyline');
+    if (!svg) return;
+    const { alt, hour } = (e as CustomEvent<DayTick>).detail;
+    const k = (v: number) => Math.max(0, Math.min(1, v));
+    svg.style.setProperty('--lamp', String(k((4 - alt) / 9)));
+    svg.style.setProperty('--city', String(k((-1 - alt) / 8)));
+    svg.style.setProperty('--glint', alt > -2 ? '0.9' : '0.15');
+    svg.style.setProperty('--gx', `${(k((hour - 6) / 12.5) * 300).toFixed(0)}px`);
+  });
+</script>
+
+<style>
+  .skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(120px, 22vw, 260px); pointer-events: none; }
+  .lamps polygon { opacity: var(--lamp, 0); transition: opacity 1.2s; }
+  .city { opacity: var(--city, 0); transition: opacity 1.2s; }
+  .glint { opacity: var(--glint, .6); transform: translateX(var(--gx, 0)); transition: transform 1s linear; }
+</style>

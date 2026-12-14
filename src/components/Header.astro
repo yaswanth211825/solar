@@ -1,0 +1,78 @@
+---
+import { day } from '../data/day';
+import { langOf, basePath, href, swapHref, tr } from '../i18n';
+const lang = langOf(Astro.url.pathname);
+const L = tr(lang);
+const path = basePath(Astro.url.pathname);
+const primary = day.filter((d) => d.primary);
+---
+<header class="site-header" transition:persist={`header-${lang}`}>
+  <div class="bar wrap">
+    <a href={href(lang, '/')} class="brand" aria-label={L('Varna Solar — home', 'వర్ణ సోలార్ — హోమ్')}>
+      <img class="mark" src="/brand/varna-mark.png" alt="" width="202" height="217" />
+      <span class="word">
+        <img class="word-dark" src="/brand/varna-wordmark.png" alt="Varna Solar Pvt. Ltd." width="746" height="96" />
+        <img class="word-light" src="/brand/varna-wordmark-light.png" alt="" width="746" height="96" />
+      </span>
+    </a>
+
+    <nav class="primary" aria-label={L('Main', 'ప్రధాన మెనూ')}>
+      {primary.map((d) => (
+        <a href={href(lang, d.href)} data-nav aria-current={path === d.href ? 'page' : undefined}>{L(d.label, d.te)}</a>
+      ))}
+    </nav>
+
+    <div class="right">
+      <span class="clock mono" data-clock aria-live="off">--:-- IST</span>
+      <a class="lang" href={swapHref(Astro.url.pathname)} hreflang={lang === 'en' ? 'te' : 'en'} lang={lang === 'en' ? 'te' : 'en'} data-lang-switch
+        aria-label={L('తెలుగులో చదవండి — Read in Telugu', 'Read in English — ఇంగ్లీష్‌లో చదవండి')}>
+        <span class="full">{L('తెలుగు', 'English')}</span><span class="short" aria-hidden="true">{L('తె', 'EN')}</span>
+      </a>
+      <a class="btn btn--solid quote" href={href(lang, '/contact')}>{L('Free site survey', 'ఉచిత సైట్ సర్వే')}</a>
+      <button class="menu-btn" type="button" data-daymap-open aria-expanded="false" aria-controls="daymap">
+        <svg viewBox="0 0 28 16" aria-hidden="true"><path d="M2 14a12 12 0 0 1 24 0" fill="none" stroke="currentColor" stroke-width="1.5"/><circle data-menu-sun cx="14" cy="2" r="2.6" fill="var(--sun)"/></svg>
+        <span>{L('Menu', 'మెనూ')}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header { position: fixed; inset: 0 0 auto; z-index: 40; height: var(--header-h); background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid var(--rule); transition: background-color 0.6s linear, transform 0.5s var(--ease-out); }
+  :global(html.hide-header) .site-header { transform: translateY(-100%); }
+  .bar { height: 100%; display: flex; align-items: center; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+  .mark { height: 38px; width: auto; }
+  .word { position: relative; display: block; height: 22px; }
+  .word img { height: 22px; width: auto; }
+  .word-light { position: absolute; inset: 0; opacity: 0; }
+  :global([data-theme='dark']) .word-dark { opacity: 0; }
+  :global([data-theme='dark']) .word-light { opacity: 1; }
+  .primary { display: flex; gap: 4px; margin-left: auto; }
+  .primary a { padding: 8px 12px; border-radius: 999px; text-decoration: none; font-size: 0.93rem; color: var(--ink-2); transition: color .2s, background-color .2s; white-space: nowrap; }
+  .primary a:hover { color: var(--ink); background: var(--rule); }
+  .primary a[aria-current='page'] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--sun); border-radius: 0; }
+  .right { display: flex; align-items: center; gap: 12px; }
+  .clock { font-size: 0.78rem; color: var(--ink-3); white-space: nowrap; }
+  .lang { display: inline-grid; place-items: center; min-height: 40px; min-width: 40px; padding: 0 12px; border-radius: 999px; text-decoration: none; font-size: .92rem; font-weight: 600; color: var(--ink); border: 1px solid transparent; transition: border-color .2s, background-color .2s; }
+  .lang:hover { border-color: var(--rule-2); background: var(--rule); }
+  .lang .full { font-family: var(--f-te), var(--f-sans); }
+  .lang .short { display: none; }
+  .quote { min-height: 40px; padding: 0.5em 1em; font-size: 0.88rem; white-space: nowrap; }
+  .menu-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 999px; background: none; cursor: pointer; font-size: 0.88rem; }
+  .menu-btn svg { width: 28px; height: 16px; overflow: visible; }
+  .menu-btn:hover { border-color: var(--ink); }
+  @media (max-width: 1240px) { .clock { display: none; } }
+  @media (max-width: 1120px) { .primary { display: none; } .right { margin-left: auto; } }
+  @media (max-width: 720px) {
+    .bar { gap: 12px; }
+    .quote { display: none; }
+    .word img { height: 15px; }
+    .word { height: 15px; }
+    .mark { height: 32px; }
+    .menu-btn { padding: 0 12px; }
+    .menu-btn span { display: none; }
+    .lang { padding: 0 10px; }
+  }
+  @media (max-width: 340px) { .word { display: none; } }
+</style>

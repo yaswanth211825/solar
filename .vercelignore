@@ -1,0 +1,9 @@
+# Not part of the site: prototypes, the old sketch, local tooling and build output.
+reference
+demo
+.claude
+dist
+node_modules
+.env
+.env.*
+!.env.example

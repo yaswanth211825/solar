@@ -1,0 +1,51 @@
+---
+/**
+ * Facts as meter digits. Final values are in the HTML (no "0+" if JS fails);
+ * on reveal each digit rolls up like an electricity meter odometer.
+ */
+interface Item { value: string; unit?: string; label: string; note?: string }
+interface Props { items: Item[] }
+const { items } = Astro.props;
+---
+<dl class="ledger">
+  {items.map((it, i) => (
+    <div class="cell" data-reveal style={`--i:${i}`}>
+      <dd class="value" aria-label={`${it.value}${it.unit ? ' ' + it.unit : ''}`}>
+        {[...it.value].map((ch) =>
+          /\d/.test(ch)
+            ? <span class="digit" aria-hidden="true"><span class="reel" style={`--d:${ch}`}>{'0123456789'.split('').map((n) => <span>{n}</span>)}</span></span>
+            : <span class="sep" aria-hidden="true">{ch}</span>
+        )}
+        {it.unit && <span class="unit" aria-hidden="true">{it.unit}</span>}
+      </dd>
+      <dt>{it.label}</dt>
+      {it.note && <p class="note">{it.note}</p>}
+    </div>
+  ))}
+</dl>
+
+<style>
+  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .cell { padding: 26px 22px 24px; display: grid; gap: 10px; align-content: start; }
+  .cell + .cell { border-left: 1px solid var(--rule); }
+  @media (max-width: 560px) {
+    .ledger { grid-template-columns: 1fr 1fr; }
+    .cell { padding: 18px 12px; }
+    .cell + .cell { border-left: 0; }
+    .cell:nth-child(even) { border-left: 1px solid var(--rule); }
+    .cell:nth-child(n+3) { border-top: 1px solid var(--rule); }
+    .note { font-size: .78rem; }
+    dt { font-size: .9rem; line-height: 1.3; }
+  }
+  .value { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; font: 600 clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem)/1 var(--f-display); }
+  .digit { display: inline-block; height: 1.15em; width: .9em; overflow: hidden; background: var(--elevated); border: 1px solid var(--rule-2); border-radius: 3px; box-shadow: inset 0 -6px 10px rgba(0,0,0,.05); }
+  .reel { display: flex; flex-direction: column; align-items: center; transform: translateY(calc(var(--d) * -1.15em)); transition: transform 1.6s var(--ease-out); }
+  .reel span { height: 1.15em; line-height: 1.15em; }
+  :global(.cell:not(.in)) .reel { transform: translateY(0); }
+  .cell:nth-child(2) .reel { transition-delay: .12s; } .cell:nth-child(3) .reel { transition-delay: .24s; } .cell:nth-child(4) .reel { transition-delay: .36s; }
+  .sep { padding: 0 1px; }
+  .unit { font-size: .45em; color: var(--ink-3); margin-left: 6px; padding-bottom: .2em; }
+  dt { font-weight: 600; }
+  .note { font: .85rem/1.45 var(--f-sans); color: var(--ink-3); }
+  @media (scripting: none) { .reel { transform: translateY(calc(var(--d) * -1.15em)) !important; } }
+</style>
